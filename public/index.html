@@ -93,13 +93,12 @@
         align-items: center;
         gap: 2.75rem;
         padding: 1rem max(6vw, calc((100vw - 1180px) / 2));
-        background: transparent;
-        border-bottom: 1px solid transparent;
-        text-shadow: 0 1px 12px rgba(10, 8, 52, 0.45);
+        background: rgba(20, 16, 82, calc(var(--reveal) * 0.72));
+        border-bottom: 1px solid rgba(245, 245, 247, calc(var(--reveal) * 0.1));
       }
       header.solid {
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
+        -webkit-backdrop-filter: saturate(160%) blur(20px);
+        backdrop-filter: saturate(160%) blur(20px);
       }
       .brand {
         font-size: 1.06rem;
@@ -709,7 +708,7 @@
         .folder { visibility: visible; }
         .layer { display: none; }
         .layer-full { display: block; opacity: 1; }
-        header { background: transparent; }
+        header { background: rgba(20, 16, 82, 0.85); }
         body:not(.revealed) header,
         body:not(.revealed) .hero-copy,
         body:not(.revealed) #content { pointer-events: auto; user-select: auto; }
