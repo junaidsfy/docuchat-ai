@@ -17,6 +17,11 @@ const TOPUPS = {
 };
 const TRIAL_QUESTIONS = 50;
 const SESSION_DAYS = 30;
+// Load protection: asal customer ko takleef nahi, spam/repeat/faltu rukta hai.
+const VISITOR_PER_MINUTE = 10; // ek visitor/IP, ek minute mein
+const CACHE_TTL_MS = 6 * 3600000; // repeat sawal ka jawab 6 ghante yaad
+const OFF_TOPIC_STRIKES = 3; // itni baar faltu sawal -> owner ka number
+const GLOBAL_PER_MINUTE = 30; // poore platform par AI jawab/minute (paid key par env se badhao)
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -74,6 +79,9 @@ async function ensureTables(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS businesses (id TEXT PRIMARY KEY, owner_id TEXT, name TEXT, public_key TEXT UNIQUE, plan TEXT, questions_limit INTEGER, questions_used INTEGER, period_end TEXT, channels TEXT, setup_paid INTEGER, created_at TEXT, alerts_sent TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS payments (id TEXT PRIMARY KEY, business_id TEXT, razorpay_order_id TEXT UNIQUE, razorpay_payment_id TEXT, plan TEXT, amount_paise INTEGER, status TEXT, created_at TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS auth_attempts (email TEXT, ts INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS ask_log (business_id TEXT, visitor TEXT, kind TEXT, ts INTEGER)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS ask_log_idx ON ask_log (business_id, visitor, ts)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS answer_cache (business_id TEXT, q_hash TEXT, answer TEXT, created_at INTEGER, PRIMARY KEY (business_id, q_hash))"),
   ]);
   const cols = (await db.prepare("PRAGMA table_info(documents)").all()).results || [];
   if (!cols.some((c) => c.name === "business_id")) {
@@ -82,6 +90,9 @@ async function ensureTables(db) {
   const bcols = (await db.prepare("PRAGMA table_info(businesses)").all()).results || [];
   if (bcols.length && !bcols.some((c) => c.name === "alerts_sent")) {
     await db.prepare("ALTER TABLE businesses ADD COLUMN alerts_sent TEXT").run();
+  }
+  if (bcols.length && !bcols.some((c) => c.name === "contact_phone")) {
+    await db.prepare("ALTER TABLE businesses ADD COLUMN contact_phone TEXT").run();
   }
 }
 
@@ -119,6 +130,10 @@ async function putDocuments(db, docs, businessId) {
       stmts.push(db.prepare("INSERT INTO chunks (doc_id, idx, text, page) VALUES (?, ?, ?, ?)")
         .bind(docId, i, String(c.text || "").slice(0, 4000), c.page ?? null));
     });
+  }
+  if (businessId) {
+    // data badla to purane cached jawab bhi gaye — galat price na jaye
+    stmts.push(db.prepare("DELETE FROM answer_cache WHERE business_id = ?").bind(businessId));
   }
   if (stmts.length) await db.batch(stmts);
 }
@@ -206,6 +221,7 @@ function publicBusiness(b) {
     questionsLimit: b.questions_limit, questionsUsed: b.questions_used,
     questionsLeft: Math.max(0, b.questions_limit - b.questions_used),
     periodEnd: b.period_end, channels, setupPaid: !!b.setup_paid,
+    contactPhone: b.contact_phone || "",
   };
 }
 async function createBusiness(db, userId, name) {
@@ -220,6 +236,96 @@ async function createBusiness(db, userId, name) {
   return businessOf(db, userId);
 }
 
+// ---- load protection helpers ----
+function visitorIp(request) {
+  return request.headers.get("CF-Connecting-IP")
+    || (request.headers.get("X-Forwarded-For") || "").split(",")[0].trim()
+    || "unknown";
+}
+async function logAsk(db, businessId, visitor, kind) {
+  await db.prepare("INSERT INTO ask_log (business_id, visitor, kind, ts) VALUES (?, ?, ?, ?)")
+    .bind(businessId, visitor, kind, Date.now()).run().catch(() => {});
+}
+function questionHash(question) {
+  // shabdon ka set: "laser price" aur "price of laser" ek hi sawal
+  return [...new Set(tokenize(question))].sort().join(" ");
+}
+function ownerContact(business) {
+  const phone = String(business.contact_phone || "").trim();
+  return phone ? { contactPhone: phone } : {};
+}
+function withOwnerLine(business, text) {
+  const phone = String(business.contact_phone || "").trim();
+  return phone ? `${text}\nPlease talk to the owner directly: ${phone}` : text;
+}
+async function offTopicReply(db, business, visitor) {
+  await logAsk(db, business.id, visitor, "off_topic");
+  const strikes = await db.prepare(
+    "SELECT COUNT(*) AS n FROM ask_log WHERE business_id = ? AND visitor = ? AND kind = 'off_topic' AND ts > ?"
+  ).bind(business.id, visitor, Date.now() - 3600000).first();
+  if ((strikes?.n || 0) >= OFF_TOPIC_STRIKES) {
+    return {
+      answer: withOwnerLine(business,
+        "I can only answer questions about this business — its prices, timings, and services."),
+      offTopic: true, ...ownerContact(business),
+    };
+  }
+  return { answer: NOT_AVAILABLE, offTopic: true };
+}
+async function protectionStats(db, businessId) {
+  const rows = (await db.prepare(
+    "SELECT kind, COUNT(*) AS n FROM ask_log WHERE business_id = ? AND ts > ? GROUP BY kind"
+  ).bind(businessId, Date.now() - 30 * 86400000).all()).results || [];
+  const by = Object.fromEntries(rows.map((r) => [r.kind, r.n]));
+  return {
+    stopped: (by.rate_limited || 0) + (by.busy || 0),
+    repeats: by.cached || 0,
+    offTopic: by.off_topic || 0,
+  };
+}
+
+// Gemini queue: ek saath limited calls, baaki line mein — jawab der se
+// mile lekin mile. Line bahut lambi ho to saaf "bheed hai" message.
+let geminiActive = 0;
+const geminiWaiters = [];
+async function withGeminiSlot(env, fn) {
+  const maxConcurrent = Number(env.GEMINI_MAX_CONCURRENT) || 3;
+  const maxQueue = Number(env.GEMINI_MAX_QUEUE) || 30;
+  if (geminiActive >= maxConcurrent) {
+    if (geminiWaiters.length >= maxQueue) throw new Error("busy");
+    await new Promise((resolve, reject) => {
+      const waiter = { resolve };
+      geminiWaiters.push(waiter);
+      setTimeout(() => {
+        const i = geminiWaiters.indexOf(waiter);
+        if (i >= 0) { geminiWaiters.splice(i, 1); reject(new Error("busy")); }
+      }, 25000);
+    });
+  }
+  geminiActive++;
+  try {
+    return await fn();
+  } finally {
+    geminiActive--;
+    const next = geminiWaiters.shift();
+    if (next) next.resolve();
+  }
+}
+async function askGeminiQueued(env, question, context) {
+  return withGeminiSlot(env, async () => {
+    try {
+      return await askGemini(env, question, context);
+    } catch (err) {
+      if (String(err.message).includes("429")) {
+        // key ki minute-limit lagi: thoda ruk kar ek baar phir
+        await new Promise((r) => setTimeout(r, 2000));
+        return askGemini(env, question, context);
+      }
+      throw err;
+    }
+  });
+}
+
 async function takeQuestion(db, business) {
   const res = await db.prepare(
     "UPDATE businesses SET questions_used = questions_used + 1 WHERE id = ? AND questions_used < questions_limit"
@@ -229,22 +335,99 @@ async function takeQuestion(db, business) {
 async function refundQuestion(db, businessId) {
   await db.prepare("UPDATE businesses SET questions_used = MAX(0, questions_used - 1) WHERE id = ?").bind(businessId).run();
 }
-async function answerForBusiness(env, db, business, question) {
+async function answerForBusiness(env, db, business, question, opts = {}) {
+  const owner = !!opts.owner; // owner apna test kare to rukawat nahi
+  const visitor = owner ? "owner" : await sha256Hex(business.id + ":" + (opts.ip || "unknown"));
+  const leftNow = async () => {
+    const f = await db.prepare("SELECT questions_limit, questions_used FROM businesses WHERE id = ?").bind(business.id).first();
+    return Math.max(0, f.questions_limit - f.questions_used);
+  };
+
+  if (!owner) {
+    // 1) rate limit: ek visitor minute mein 10 se zyada sawal nahi
+    const recent = await db.prepare(
+      "SELECT COUNT(*) AS n FROM ask_log WHERE business_id = ? AND visitor = ? AND ts > ?"
+    ).bind(business.id, visitor, Date.now() - 60000).first();
+    if ((recent?.n || 0) >= VISITOR_PER_MINUTE) {
+      await logAsk(db, business.id, visitor, "rate_limited");
+      return { status: 200, body: {
+        answer: "You are asking very fast. Please wait a minute, then ask again.",
+        rateLimited: true, questionsLeft: await leftNow(),
+      } };
+    }
+    // 2) repeat sawal: cache se turant jawab, AI par load zero,
+    //    packet se sawal bhi nahi katega
+    const qHash = questionHash(question);
+    if (qHash) {
+      const hit = await db.prepare(
+        "SELECT answer FROM answer_cache WHERE business_id = ? AND q_hash = ? AND created_at > ?"
+      ).bind(business.id, qHash, Date.now() - CACHE_TTL_MS).first();
+      if (hit) {
+        await logAsk(db, business.id, visitor, "cached");
+        return { status: 200, body: { answer: hit.answer, cached: true, questionsLeft: await leftNow() } };
+      }
+    }
+  }
+
   if (!env.GEMINI_API_KEY) return { status: 503, body: { error: "AI is offline right now. Please try again shortly." } };
   const docs = await getDocuments(db, business.id);
   if (!docs.length) return { status: 200, body: { answer: NOT_AVAILABLE } };
+  const top = topChunks(question, docs);
+
+  if (!owner && top.every((r) => r.score === 0)) {
+    // 3) data se bilkul bahar ka sawal: AI ko bulaye bina mana,
+    //    packet bhi nahi katega. Baar-baar ho to owner ka number.
+    return { status: 200, body: { ...(await offTopicReply(db, business, visitor)), questionsLeft: await leftNow() } };
+  }
+
+  if (!owner) {
+    // 4) poore platform par bheed ka backstop
+    const globalRecent = await db.prepare(
+      "SELECT COUNT(*) AS n FROM ask_log WHERE kind = 'answered' AND ts > ?"
+    ).bind(Date.now() - 60000).first();
+    if ((globalRecent?.n || 0) >= (Number(env.GEMINI_GLOBAL_PER_MINUTE) || GLOBAL_PER_MINUTE)) {
+      await logAsk(db, business.id, visitor, "busy");
+      return { status: 200, body: {
+        answer: withOwnerLine(business, "Many customers are asking right now. Please try again in a minute."),
+        busy: true, questionsLeft: await leftNow(), ...ownerContact(business),
+      } };
+    }
+  }
+
   if (!(await takeQuestion(db, business))) {
-    return { status: 200, body: { answer: "This month's question limit is over. Please ask the business to renew the plan.", limitOver: true } };
+    return { status: 200, body: {
+      answer: withOwnerLine(business, "This month's question limit is over. Please ask the business to renew the plan."),
+      limitOver: true, ...ownerContact(business),
+    } };
   }
   try {
-    const top = topChunks(question, docs);
-    const answer = await askGemini(env, question, top.map((r) => r.text).join("\n\n---\n\n"));
+    const answer = await askGeminiQueued(env, question, top.map((r) => r.text).join("\n\n---\n\n"));
     const fresh = await db.prepare("SELECT questions_limit, questions_used FROM businesses WHERE id = ?").bind(business.id).first();
     const left = Math.max(0, fresh.questions_limit - fresh.questions_used);
     const level = await maybeSendLowAlert(env, db, business).catch(() => alertLevel(fresh.questions_limit, fresh.questions_used));
+    if (answer === NOT_AVAILABLE && !owner) {
+      // AI chala isliye packet kata, lekin strike gin liya
+      const body = await offTopicReply(db, business, visitor);
+      return { status: 200, body: { ...body, questionsLeft: left, lowQuestions: level === "low", questionsOver: level === "zero" } };
+    }
+    await logAsk(db, business.id, visitor, "answered");
+    const qHash = questionHash(question);
+    if (qHash && answer !== NOT_AVAILABLE) {
+      await db.prepare(
+        "INSERT INTO answer_cache (business_id, q_hash, answer, created_at) VALUES (?, ?, ?, ?) " +
+        "ON CONFLICT(business_id, q_hash) DO UPDATE SET answer = excluded.answer, created_at = excluded.created_at"
+      ).bind(business.id, qHash, answer, Date.now()).run().catch(() => {});
+    }
     return { status: 200, body: { answer, questionsLeft: left, lowQuestions: level === "low", questionsOver: level === "zero" } };
   } catch (err) {
     await refundQuestion(db, business.id);
+    if (err.message === "busy" || String(err.message).includes("429")) {
+      await logAsk(db, business.id, visitor, "busy");
+      return { status: 200, body: {
+        answer: withOwnerLine(business, "Many customers are asking right now. Please try again in a minute."),
+        busy: true, questionsLeft: await leftNow(), ...ownerContact(business),
+      } };
+    }
     throw err;
   }
 }
@@ -374,7 +557,10 @@ export async function onRequest(context) {
     if (path === "/api/auth/me" && method === "GET") {
       const user = await currentUser(db, request);
       if (!user) return json({ user: null });
-      return json({ user: { email: user.email, name: user.name }, business: publicBusiness(await businessOf(db, user.id)) });
+      const biz = await businessOf(db, user.id);
+      const pub = publicBusiness(biz);
+      if (pub) pub.protection = await protectionStats(db, biz.id);
+      return json({ user: { email: user.email, name: user.name }, business: pub });
     }
 
     if (path === "/api/auth/google" && method === "GET") {
@@ -439,7 +625,7 @@ export async function onRequest(context) {
       if (!publicBusiness(business).channels.website) {
         return json({ answer: "Chat is switched off for this website right now." }, 200, CORS);
       }
-      const result = await answerForBusiness(env, db, business, question);
+      const result = await answerForBusiness(env, db, business, question, { ip: visitorIp(request) });
       return json(result.body, result.status, CORS);
     }
 
@@ -457,8 +643,11 @@ export async function onRequest(context) {
         }
       }
       const name = b.name ? String(b.name).slice(0, 120) : business.name;
-      await db.prepare("UPDATE businesses SET name = ?, channels = ? WHERE id = ?")
-        .bind(name, JSON.stringify(channels), business.id).run();
+      const phone = typeof b.contactPhone === "string"
+        ? b.contactPhone.replace(/[^\d+\s-]/g, "").trim().slice(0, 20)
+        : (business.contact_phone || "");
+      await db.prepare("UPDATE businesses SET name = ?, channels = ?, contact_phone = ? WHERE id = ?")
+        .bind(name, JSON.stringify(channels), phone, business.id).run();
       return json({ ok: true, business: publicBusiness(await businessOf(db, user.id)) });
     }
     if (path === "/api/business/documents" && method === "GET") {
@@ -473,7 +662,7 @@ export async function onRequest(context) {
     if (path === "/api/business/ask" && method === "POST") {
       const question = String((await body()).question || "").trim().slice(0, 1000);
       if (!question) return json({ error: "question required" }, 400);
-      const result = await answerForBusiness(env, db, business, question);
+      const result = await answerForBusiness(env, db, business, question, { owner: true });
       return json(result.body, result.status);
     }
 

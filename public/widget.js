@@ -97,6 +97,15 @@
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (data) {
         waiting.textContent = data.answer || data.error || "Sorry, something went wrong. Please try again.";
+        if (data.contactPhone) {
+          var link = document.createElement("a");
+          link.href = "tel:" + data.contactPhone.replace(/[^\d+]/g, "");
+          link.textContent = "📞 Call " + data.contactPhone;
+          link.style.cssText = "display:block;margin-top:8px;color:#1b1668;font-weight:600";
+          waiting.appendChild(link);
+          var log = document.getElementById("dcw-log");
+          log.scrollTop = log.scrollHeight;
+        }
       })
       .catch(function () { waiting.textContent = "Sorry, something went wrong. Please try again."; })
       .finally(function () { send.disabled = false; input.focus(); });

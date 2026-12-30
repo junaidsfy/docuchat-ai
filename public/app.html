@@ -165,6 +165,9 @@
         <div class="bar"><i id="st-bar" style="width:0%"></i></div></div>
       <div class="stat"><div class="n" id="st-used">—</div><div class="t">Questions answered</div></div>
       <div class="stat"><div class="n" id="st-docs">—</div><div class="t">Documents added</div></div>
+      <div class="stat"><div class="n" id="st-stopped">0</div><div class="t">Spam / fast questions stopped (30 days)</div></div>
+      <div class="stat"><div class="n" id="st-repeats">0</div><div class="t">Repeat questions answered free (30 days)</div></div>
+      <div class="stat"><div class="n" id="st-offtopic">0</div><div class="t">Off-topic questions turned away (30 days)</div></div>
     </div>
 
     <div class="card cream">
@@ -206,6 +209,13 @@
         </div>
       </div>
       <p class="ok" id="ch-ok"></p>
+      <label for="contact-phone">Your phone / WhatsApp number</label>
+      <p class="sub" style="margin:.2rem 0 .6rem">If a customer keeps asking things outside your data, or the chat is very busy, the chatbot will ask them to talk to you directly on this number.</p>
+      <div class="row">
+        <input id="contact-phone" type="tel" placeholder="e.g. +91 98765 43210" autocomplete="tel" style="flex:1;min-width:200px" />
+        <button class="btn" id="save-phone" type="button">Save number</button>
+      </div>
+      <p class="ok" id="phone-ok"></p>
     </div>
 
     <div class="card">
@@ -311,6 +321,11 @@
     $("st-left").textContent = b.questionsLeft.toLocaleString("en-IN");
     $("st-used").textContent = b.questionsUsed.toLocaleString("en-IN") + " / " + b.questionsLimit.toLocaleString("en-IN");
     $("st-bar").style.width = (b.questionsLimit ? Math.round(100 * b.questionsLeft / b.questionsLimit) : 0) + "%";
+    var prot = b.protection || {};
+    $("st-stopped").textContent = (prot.stopped || 0).toLocaleString("en-IN");
+    $("st-repeats").textContent = (prot.repeats || 0).toLocaleString("en-IN");
+    $("st-offtopic").textContent = (prot.offTopic || 0).toLocaleString("en-IN");
+    $("contact-phone").value = b.contactPhone || "";
     $("ch-website").checked = !!b.channels.website;
     $("ch-whatsapp").checked = !!b.channels.whatsapp;
     $("ch-instagram").checked = !!b.channels.instagram;
@@ -367,6 +382,16 @@
         })
         .catch(function (e) { $("ch-ok").textContent = e.message; });
     });
+  });
+  $("save-phone").addEventListener("click", function () {
+    api("/api/business", { method: "PATCH", body: JSON.stringify({ contactPhone: $("contact-phone").value.trim() }) })
+      .then(function (data) {
+        me.business = data.business;
+        $("phone-ok").textContent = data.business.contactPhone
+          ? "Saved. Customers who need you will see " + data.business.contactPhone + "."
+          : "Number removed.";
+      })
+      .catch(function (e) { $("phone-ok").textContent = e.message; });
   });
   $("copy-code").addEventListener("click", function () {
     var text = $("snippet").textContent;

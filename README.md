@@ -40,7 +40,21 @@ Secrets needed on Cloudflare Pages (production + preview):
 only when the Google secrets are set; redirect URI is
 `/api/auth/google/callback` on the same domain).
 
-Tests: `node test/saas.test.mjs` (29 checks, fake Gemini/Razorpay).
+Tests: `node test/saas.test.mjs` (35 checks, fake Gemini/Razorpay) and
+`node test/protection.test.mjs` (21 checks).
+
+Load protection: one visitor can ask 10 questions/minute, then gets a
+"wait a minute" message. Repeat questions are answered from a 6-hour
+cache — no AI load and no packet deduction (data updates clear the
+cache). Questions with no overlap with the business data are turned
+away without calling the AI or deducting the packet; after 3 such
+questions in an hour the visitor is shown the owner's phone/WhatsApp
+number (set in the dashboard). Gemini calls run through a queue
+(max 3 at once, line up to 30, one retry on 429); if the platform is
+very busy (30 AI answers/minute, env `GEMINI_GLOBAL_PER_MINUTE`) the
+visitor gets a "try again in a minute" message with the owner's
+number and no packet deduction. The dashboard shows 30-day counts:
+stopped, repeats answered free, off-topic turned away.
 
 Low-question alert: when 100 or 10% questions remain (or the packet ends),
 the dashboard shows a clear banner with a one-tap extra-packet button
