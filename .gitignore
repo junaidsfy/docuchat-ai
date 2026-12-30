@@ -1,0 +1,6 @@
+.dev.vars
+.env
+.env.*
+*.secret
+node_modules/
+.wrangler/
