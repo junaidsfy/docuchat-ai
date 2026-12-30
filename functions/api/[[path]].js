@@ -2,7 +2,7 @@
 // The Gemini API key lives only in the GEMINI_API_KEY secret on Cloudflare.
 // Documents and chunks are stored in the D1 database bound as DB.
 
-const MODEL = "gemini-2.5-flash";
+const MODEL = "gemini-3.5-flash-lite";
 const NOT_AVAILABLE = "This information is not available in your data.";
 
 function json(data, status = 200) {
@@ -120,7 +120,7 @@ async function askGemini(env, question, context) {
       headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 800, thinkingConfig: { thinkingBudget: 0 } },
+        generationConfig: { temperature: 0.2, maxOutputTokens: 800 },
       }),
     }
   );

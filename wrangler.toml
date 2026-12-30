@@ -1,8 +1,8 @@
-name = "docuchat-ai"
+name = "docuchat-ai-junaid"
 compatibility_date = "2026-12-30"
 pages_build_output_dir = "public"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "docuchat-ai-db"
-database_id = "REPLACE_AFTER_D1_CREATE"
+database_id = "16586293-cc0b-44d3-b46d-18a4f5ed7070"
