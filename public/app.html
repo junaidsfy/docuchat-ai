@@ -3,120 +3,252 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="dark" />
+<meta name="color-scheme" content="light" />
 <meta name="description" content="DocuChat AI dashboard — add your business data, get your chatbot, and put it on your website, WhatsApp, or Instagram." />
-<link rel="icon" href="data:," />
+<link rel="icon" href="/folder.webp" />
 <title>DocuChat AI — Dashboard</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <style>
   :root{
-    --bg:#1b1668; --bg-deep:#141052; --ink:#f5f5f7;
-    --muted:rgba(245,245,247,.72); --faint:rgba(245,245,247,.5);
-    --line:rgba(245,245,247,.14); --link:#7ec8ff; --mint:#30d158;
-    --cream:#f7f5ee; --cream-ink:#141052;
+    --blue:#1b1668; --deep:#100c42; --royal:#2a2190; --bright:#3d31c9;
+    --sky:#7ec8ff; --cream:#faf7f0; --pale:#eef0ff; --pale2:#f4f2ea;
+    --ink:#17143d; --muted:#5b5878; --line:rgba(23,20,61,.13);
+    --green:#1faa59; --radius:24px;
   }
   *{box-sizing:border-box}
   [hidden]{display:none!important}
-  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",system-ui,sans-serif;
-    background:linear-gradient(180deg,#221b7d 0%,#1b1668 42%,#16115a 100%);min-height:100dvh;-webkit-font-smoothing:antialiased}
-  a{color:var(--link)}
-  header{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:1.5rem;
-    padding:1rem max(6vw,calc((100vw - 1080px)/2));
-    background:rgba(20,16,82,.72);backdrop-filter:saturate(160%) blur(20px);border-bottom:1px solid rgba(245,245,247,.1)}
-  .brand{font-size:1.06rem;font-weight:600;letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
-  .brand span{color:var(--link)}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--cream);color:var(--ink);min-height:100dvh;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+    overflow-x:clip;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  ::selection{background:var(--sky);color:var(--deep)}
+  a{color:var(--royal)}
+  a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,.drop:focus-visible{
+    outline:3px solid var(--sky);outline-offset:3px;border-radius:10px}
+
+  /* ---------- Header (landing jaisa) ---------- */
+  header{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.92);
+    -webkit-backdrop-filter:saturate(160%) blur(16px);backdrop-filter:saturate(160%) blur(16px);
+    border-bottom:1px solid var(--line)}
+  .header-in{display:flex;align-items:center;gap:1rem;max-width:1180px;margin:0 auto;
+    padding:.65rem max(5vw,20px)}
+  .brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;color:var(--ink);
+    font-weight:800;font-size:1.12rem;letter-spacing:-.02em;white-space:nowrap}
+  .brand img{width:40px;height:37px;object-fit:contain}
+  .brand span{color:var(--bright)}
   header .spacer{flex:1}
-  .who{color:var(--muted);font-size:.9rem}
-  main{max-width:1080px;margin:0 auto;padding:2.5rem max(6vw,1.25rem) 5rem}
-  h1{font-size:clamp(1.9rem,4.5vw,2.8rem);letter-spacing:-.02em;margin:.2rem 0 .5rem;font-weight:650}
-  h2{font-size:1.35rem;letter-spacing:-.01em;margin:0 0 .4rem;font-weight:620}
-  .sub{color:var(--muted);line-height:1.55;margin:0 0 1.6rem;max-width:42rem}
-  .card{background:rgba(245,245,247,.055);border:1px solid var(--line);border-radius:22px;padding:1.6rem;margin-bottom:1.4rem}
-  .card.cream{background:var(--cream);color:var(--cream-ink);border-color:transparent}
-  .card.cream .sub{color:rgba(20,16,82,.68)}
-  label{display:block;font-size:.88rem;color:var(--muted);margin:1rem 0 .35rem}
-  .cream label{color:rgba(20,16,82,.68)}
-  input[type=text],input[type=email],input[type=password],textarea{
-    width:100%;padding:.8rem 1rem;border-radius:14px;border:1px solid var(--line);
-    background:rgba(20,16,82,.45);color:var(--ink);font:inherit;font-size:1rem;outline:none}
-  .cream input,.cream textarea{background:#fff;border-color:rgba(20,16,82,.16);color:var(--cream-ink)}
-  input:focus,textarea:focus{border-color:var(--link)}
-  textarea{min-height:7.5rem;resize:vertical}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border:0;cursor:pointer;
-    background:var(--ink);color:var(--bg-deep);font:inherit;font-weight:600;font-size:.98rem;
-    padding:.8rem 1.7rem;border-radius:999px;text-decoration:none}
-  .btn:disabled{opacity:.5;cursor:default}
-  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-  .btn.small{padding:.5rem 1.1rem;font-size:.9rem}
+  .who{color:var(--muted);font-size:.92rem;font-weight:600}
+  .plan-chip{padding:.4rem .95rem;border-radius:999px;background:var(--pale);color:var(--royal);
+    font-size:.82rem;font-weight:800;letter-spacing:.04em;white-space:nowrap}
+
+  main{max-width:1180px;margin:0 auto;padding:0 max(5vw,20px) 4.5rem}
+  .eyebrow{display:inline-block;margin:0 0 1rem;padding:.42rem 1rem;border:1px solid var(--line);
+    border-radius:999px;background:#fff;font-size:.78rem;font-weight:700;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--royal)}
+  h1{margin:0;font-size:clamp(2.2rem,5.5vw,3.6rem);line-height:1.05;font-weight:800;letter-spacing:-.03em}
+  h1 .accent{color:var(--bright)}
+  h2{margin:0;font-size:clamp(1.45rem,3vw,1.9rem);line-height:1.12;font-weight:800;letter-spacing:-.022em}
+  .sub{color:var(--muted);line-height:1.6;margin:.7rem 0 0;max-width:44rem;font-size:1.02rem}
+
+  /* ---------- Hero band ---------- */
+  .hero{background:linear-gradient(180deg,#fff 0%,var(--pale) 78%,var(--cream) 100%);
+    margin:0 calc(-1 * max(5vw,20px));padding:clamp(2.4rem,6vw,4rem) max(5vw,20px) clamp(2rem,5vw,3.2rem);
+    position:relative}
+  .hero-folder{position:absolute;right:max(4vw,16px);top:22px;width:clamp(72px,10vw,128px);
+    filter:drop-shadow(0 18px 24px rgba(16,12,66,.28));pointer-events:none}
+
+  /* ---------- Buttons (landing jaisi, pill nahi) ---------- */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:50px;
+    background:var(--royal);color:#fff;text-decoration:none;font-weight:700;font-size:1rem;
+    padding:.8rem 1.7rem;border-radius:12px;border:2px solid var(--royal);cursor:pointer;
+    font-family:inherit;transition:background .2s,transform .2s}
+  .btn:hover{background:var(--bright);transform:translateY(-1px)}
+  .btn:disabled{opacity:.5;cursor:default;transform:none}
+  .btn.ghost{background:#fff;color:var(--royal)}
+  .btn.ghost:hover{background:var(--pale)}
+  .btn.small{min-height:44px;padding:.5rem 1.15rem;font-size:.92rem}
   .row{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center}
-  .err{color:#ff9f9f;min-height:1.3em;margin:.7rem 0 0;font-size:.94rem}
-  .ok{color:var(--mint);min-height:1.3em;margin:.7rem 0 0;font-size:.94rem}
-  .tabs{display:flex;gap:.5rem;margin-bottom:1.2rem}
-  .tabs button{border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;
-    padding:.55rem 1.3rem;border-radius:999px;cursor:pointer}
-  .tabs button.on{background:var(--ink);color:var(--bg-deep);font-weight:600}
-  .auth{max-width:30rem;margin:3vh auto 0}
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.4rem}
-  .stat{background:rgba(245,245,247,.055);border:1px solid var(--line);border-radius:20px;padding:1.25rem 1.4rem}
-  .stat .n{font-size:1.9rem;font-weight:650;letter-spacing:-.02em}
-  .stat .t{color:var(--muted);font-size:.88rem;margin-top:.15rem}
-  .bar{height:8px;border-radius:99px;background:rgba(245,245,247,.14);overflow:hidden;margin-top:.7rem}
-  .bar i{display:block;height:100%;background:var(--mint);border-radius:99px}
-  .channels{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
-  .channel{border:1px solid var(--line);border-radius:18px;padding:1.2rem}
-  .channel h3{margin:0 0 .3rem;font-size:1.05rem}
-  .channel p{color:var(--muted);font-size:.92rem;line-height:1.5;margin:0 0 .9rem}
-  .badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.2rem .6rem;border-radius:99px;
-    background:rgba(48,209,88,.16);color:var(--mint);vertical-align:middle;margin-left:.4rem}
-  .badge.soon{background:rgba(126,200,255,.16);color:var(--link)}
-  .switch{position:relative;width:48px;height:28px;flex:none}
-  .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer}
-  .switch i{position:absolute;inset:0;border-radius:99px;background:rgba(245,245,247,.22);transition:.2s;pointer-events:none}
-  .switch i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
-  .switch input:checked + i{background:var(--mint)}
-  .switch input:checked + i::after{left:23px}
-  code.snippet{display:block;background:rgba(10,8,45,.65);border:1px solid var(--line);border-radius:14px;
-    padding:1rem 1.1rem;font-size:.86rem;line-height:1.6;overflow-x:auto;white-space:pre;color:#cfe8ff;margin:.8rem 0}
-  .doc{display:flex;align-items:center;gap:1rem;padding:.85rem 0;border-bottom:1px solid rgba(20,16,82,.1)}
+  .err{color:#c0392b;min-height:1.3em;margin:.7rem 0 0;font-size:.94rem;font-weight:600}
+  .ok{color:#0d6e38;min-height:1.3em;margin:.7rem 0 0;font-size:.94rem;font-weight:600}
+
+  /* ---------- Cards & steps ---------- */
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:0 18px 44px rgba(16,12,66,.08);padding:clamp(1.4rem,4vw,2.2rem);margin-top:1.6rem}
+  .card.pale{background:linear-gradient(150deg,var(--pale),#fff)}
+  .card.dark{background:linear-gradient(160deg,var(--royal),var(--deep) 75%);color:#fff;border:none;
+    box-shadow:0 30px 64px rgba(16,12,66,.28)}
+  .card.dark .sub{color:#c9ccff}
+  .card.dark .eyebrow{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:var(--sky)}
+  .step-head{display:flex;gap:1.1rem;align-items:flex-start}
+  .step-head .num{flex-shrink:0;width:46px;height:46px;border-radius:14px;background:var(--pale);
+    color:var(--royal);display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:1.15rem}
+  .card.dark .step-head .num{background:rgba(255,255,255,.14);color:var(--sky)}
+  .step-head .eyebrow{margin-bottom:.55rem}
+  .step-body{margin-top:1.5rem}
+
+  label{display:block;font-weight:700;font-size:.92rem;margin:1.1rem 0 .4rem}
+  input[type=text],input[type=email],input[type=password],input[type=tel],textarea{
+    width:100%;min-height:52px;padding:.85rem 1rem;border-radius:14px;border:1px solid var(--line);
+    background:var(--cream);color:var(--ink);font:inherit;font-size:1rem;outline:none}
+  textarea{min-height:7.5rem;resize:vertical}
+  input:focus,textarea:focus{border-color:var(--bright);background:#fff}
+
+  /* ---------- Auth ---------- */
+  .auth{max-width:34rem;margin:0 auto}
+  .auth .hero{text-align:left}
+  .tabs{display:flex;gap:.55rem;margin-bottom:1.3rem;flex-wrap:wrap}
+  .tabs button{padding:.62rem 1.3rem;border-radius:999px;border:1px solid var(--line);background:#fff;
+    font-family:inherit;font-weight:700;font-size:.95rem;color:var(--muted);cursor:pointer;min-height:44px}
+  .tabs button.on{background:var(--royal);border-color:var(--royal);color:#fff}
+  .or-line{text-align:center;color:var(--muted);margin:1.1rem 0 .7rem;font-weight:600}
+  .auth .card{margin-top:0}
+
+  /* ---------- Stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:1.6rem}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:20px;padding:1.3rem 1.4rem;
+    box-shadow:0 12px 30px rgba(16,12,66,.06);min-width:0}
+  .stat .n{font-size:1.85rem;font-weight:800;letter-spacing:-.025em;line-height:1.1;overflow-wrap:anywhere}
+  .stat .t{color:var(--muted);font-size:.9rem;font-weight:600;margin-top:.3rem;line-height:1.45}
+  .stat.featured{grid-column:span 2;background:linear-gradient(155deg,var(--royal),var(--deep));
+    color:#fff;border:none;box-shadow:0 26px 54px rgba(16,12,66,.26)}
+  .stat.featured .n{font-size:clamp(2.6rem,6vw,3.6rem);color:var(--sky)}
+  .stat.featured .t{color:#d7d9ff;font-size:1rem}
+  .bar{height:14px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:1rem}
+  .bar i{display:block;height:100%;background:#30d158;border-radius:999px;transition:width .4s}
+
+  /* ---------- Alert ---------- */
+  .alert{border-radius:var(--radius);padding:clamp(1.4rem,4vw,2rem);margin-top:1.6rem;
+    border:1px solid #f0d48a;background:#fff8e6;box-shadow:0 18px 44px rgba(16,12,66,.08)}
+  .alert.over{border-color:#f2b3ae;background:#fff1f0}
+  .alert p{color:var(--muted);line-height:1.6;margin:.6rem 0 1.2rem;max-width:44rem}
+
+  /* ---------- Data ---------- */
+  .drop{border:1.5px dashed rgba(42,33,144,.4);border-radius:20px;padding:1.9rem 1.4rem;
+    text-align:center;cursor:pointer;color:var(--muted);background:var(--cream);line-height:1.55}
+  .drop b{color:var(--ink);font-size:1.05rem}
+  .drop.dragging{border-color:var(--bright);background:var(--pale)}
+  .doc{display:flex;align-items:center;gap:1rem;padding:.9rem 0;border-bottom:1px solid var(--line)}
   .doc:last-child{border-bottom:0}
   .doc .grow{flex:1;min-width:0}
   .doc b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .doc span{color:rgba(20,16,82,.6);font-size:.86rem}
-  .drop{border:1.5px dashed rgba(20,16,82,.3);border-radius:18px;padding:1.6rem;text-align:center;cursor:pointer;color:rgba(20,16,82,.75)}
-  .drop.dragging{border-color:var(--bg);background:rgba(27,22,104,.06)}
-  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
-  .plan{border:1px solid var(--line);border-radius:20px;padding:1.5rem}
-  .plan h3{margin:0;font-size:1.05rem;color:var(--muted);font-weight:550}
-  .plan .price{font-size:2.1rem;font-weight:680;letter-spacing:-.02em;margin:.4rem 0 .1rem}
-  .plan .per{color:var(--faint);font-size:.9rem}
-  .plan ul{color:var(--muted);line-height:1.9;padding-left:1.1rem;margin:1rem 0 1.3rem;font-size:.95rem}
-  .chatlog{display:flex;flex-direction:column;gap:.6rem;margin:1rem 0;max-height:22rem;overflow-y:auto}
-  .msg{max-width:85%;padding:.7rem 1rem;border-radius:16px;line-height:1.5;white-space:pre-wrap}
-  .msg.me{align-self:flex-end;background:var(--ink);color:var(--bg-deep);border-bottom-right-radius:6px}
-  .msg.ai{align-self:flex-start;background:rgba(245,245,247,.09);border-bottom-left-radius:6px}
-  .alert{border-radius:20px;padding:1.4rem 1.6rem;margin-bottom:1.4rem;border:1px solid rgba(255,204,0,.45);background:rgba(255,204,0,.1)}
-  .alert.over{border-color:rgba(255,105,97,.55);background:rgba(255,105,97,.12)}
-  .alert h2{margin-bottom:.3rem}
-  .alert p{color:var(--muted);line-height:1.55;margin:0 0 1rem}
-  footer{color:var(--faint);font-size:.88rem;text-align:center;padding:2rem 1rem 3rem}
-  @media (max-width:640px){ .who{display:none} main{padding-top:1.6rem} }
+  .doc span{color:var(--muted);font-size:.86rem}
+
+  /* ---------- Channels (suite card jaisi) ---------- */
+  .channels{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
+  .channel{background:#fff;border:1px solid var(--line);border-radius:22px;padding:1.5rem;
+    box-shadow:0 14px 34px rgba(16,12,66,.07);display:flex;flex-direction:column}
+  .channel .ic{width:52px;height:52px;border-radius:16px;background:var(--pale);
+    display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:1rem}
+  .channel h3{margin:0 0 .45rem;font-size:1.22rem;letter-spacing:-.015em}
+  .channel p{color:var(--muted);line-height:1.6;margin:0 0 1.2rem;flex:1}
+  .channel .switch-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    border-top:1px solid var(--line);padding-top:1rem;font-weight:700;font-size:.94rem}
+  .badge{display:inline-block;padding:.22rem .7rem;border-radius:999px;font-size:.74rem;font-weight:800;
+    letter-spacing:.06em;text-transform:uppercase;vertical-align:.16em;margin-left:.35rem;white-space:nowrap}
+  .badge.live{background:#dcf7e7;color:#0d6e38}
+  .badge.soon{background:#fff3d6;color:#8a5b00}
+  .badge.pop{background:var(--sky);color:var(--deep)}
+  .switch{position:relative;width:52px;height:30px;flex:none}
+  .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:1}
+  .switch i{position:absolute;inset:0;border-radius:99px;background:#cfd2ee;transition:.2s;pointer-events:none}
+  .switch i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;
+    border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 8px rgba(16,12,66,.25)}
+  .switch input:checked + i{background:var(--green)}
+  .switch input:checked + i::after{left:25px}
+  .switch input:focus-visible + i{outline:3px solid var(--sky);outline-offset:3px}
+
+  /* ---------- Code / chat ---------- */
+  code.snippet{display:block;background:var(--deep);color:var(--sky);border-radius:16px;
+    padding:1.1rem 1.2rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:.92rem;line-height:1.65;white-space:pre-wrap;word-break:break-all;margin:0 0 1.1rem}
+  .chatlog{display:flex;flex-direction:column;gap:.8rem;margin:0 0 1.2rem;max-height:24rem;overflow-y:auto}
+  .msg{max-width:82%;padding:.85rem 1.15rem;border-radius:20px;line-height:1.55;white-space:pre-wrap;
+    overflow-wrap:anywhere}
+  .msg.me{align-self:flex-end;background:#fff;color:var(--deep);border-bottom-right-radius:6px;font-weight:600}
+  .msg.ai{align-self:flex-start;background:rgba(255,255,255,.12);color:#fff;
+    border:1px solid rgba(255,255,255,.18);border-bottom-left-radius:6px}
+  .card.dark input[type=text]{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);color:#fff}
+  .card.dark input[type=text]::placeholder{color:#c9ccff}
+  .card.dark input[type=text]:focus{background:rgba(255,255,255,.16);border-color:var(--sky)}
+  .card.dark .btn{background:#fff;color:var(--deep);border-color:#fff}
+  .card.dark .btn:hover{background:var(--pale)}
+
+  /* ---------- Plans (landing pricing jaisi) ---------- */
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem;align-items:stretch}
+  .plan{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:2rem;
+    display:flex;flex-direction:column;min-width:0}
+  .plan.featured{background:linear-gradient(165deg,var(--royal),var(--deep));color:#fff;border:none;
+    box-shadow:0 30px 64px rgba(16,12,66,.28);transform:translateY(-8px)}
+  .plan h3{margin:0;font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase}
+  .plan .price{margin:1rem 0 .2rem;font-size:2.7rem;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .plan .per{color:var(--muted);font-weight:650}
+  .plan.featured .per{color:#c9ccff}
+  .plan ul{list-style:none;margin:1.4rem 0 1.8rem;padding:0;display:grid;gap:.75rem;line-height:1.5}
+  .plan li::before{content:"✓ ";color:var(--green);font-weight:800}
+  .plan .btn{margin-top:auto;width:100%}
+  .plan.featured .btn{background:#fff;color:var(--deep);border-color:#fff}
+  .plan.featured .btn:hover{background:var(--pale)}
+  .plans.topups{grid-template-columns:repeat(2,1fr)}
+  .sub-head{margin-top:2.4rem}
+
+  footer{color:var(--muted);font-size:.94rem;text-align:center;padding:2.6rem 1rem 3.2rem;line-height:1.6}
+  footer a{font-weight:700;text-decoration:none}
+  footer a:hover{text-decoration:underline;text-underline-offset:4px}
+
+  @media (max-width:900px){
+    .channels{grid-template-columns:1fr}
+    .plans{grid-template-columns:1fr}
+    .plan.featured{transform:none}
+    .plans.topups{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .who,.plan-chip{display:none}
+    .brand img{width:34px;height:31px}
+    .header-in{gap:.7rem;padding-inline:18px}
+    main{padding-inline:18px}
+    .hero{margin-inline:-18px;padding-inline:18px}
+    .hero-folder{width:64px;top:16px}
+    .stats{grid-template-columns:1fr 1fr;gap:.8rem}
+    .stat{padding:1.1rem 1.15rem;border-radius:18px}
+    .stat .n{font-size:1.5rem}
+    .card{border-radius:22px}
+    .step-head{gap:.85rem}
+    .step-head .num{width:42px;height:42px;border-radius:12px}
+    .row .btn{flex:1}
+    #chat-form .btn{flex:none}
+    .msg{max-width:92%}
+    .plan{padding:1.6rem}
+    .plan .price{font-size:2.4rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .btn,.bar i{transition:none}
+  }
 </style>
 </head>
 <body>
 <header>
-  <a class="brand" href="/">DocuChat <span>AI</span></a>
-  <div class="spacer"></div>
-  <span class="who" id="who"></span>
-  <button class="btn ghost small" id="logout" type="button" hidden>Log out</button>
+  <div class="header-in">
+    <a class="brand" href="/"><img src="/folder.webp" alt="" />DocuChat <span>AI</span></a>
+    <div class="spacer"></div>
+    <span class="who" id="who"></span>
+    <span class="plan-chip" id="plan-chip" hidden></span>
+    <button class="btn ghost small" id="logout" type="button" hidden>Log out</button>
+  </div>
 </header>
 
 <main>
   <!-- Auth -->
   <section id="auth" class="auth" hidden>
-    <h1>Your business,<br />answering itself.</h1>
-    <p class="sub">Add your prices, timings, and services once. Your chatbot answers customers on your website, WhatsApp, or Instagram — in clear English, day and night.</p>
+    <div class="hero">
+      <img class="hero-folder" src="/folder.webp" alt="" />
+      <p class="eyebrow">Start free</p>
+      <h1>Your business,<br /><span class="accent">answering itself.</span></h1>
+      <p class="sub">Add your prices, timings, and services once. Your chatbot answers customers on your website, WhatsApp, or Instagram — in clear English, day and night.</p>
+    </div>
     <div class="card">
       <div class="tabs" role="tablist">
         <button type="button" id="tab-signup" class="on">Create account</button>
@@ -137,17 +269,21 @@
         <button class="btn" id="auth-submit" type="submit" style="width:100%">Create my chatbot — free trial</button>
       </form>
       <div id="google-wrap" hidden>
-        <p style="text-align:center;color:var(--faint);margin:1.1rem 0 .7rem">or</p>
+        <p class="or-line">or</p>
         <a class="btn ghost" href="/api/auth/google" style="width:100%">Continue with Google</a>
       </div>
-      <p class="sub" style="margin:1.1rem 0 0;font-size:.9rem">Free trial includes 50 questions. No card needed.</p>
+      <p class="sub" style="font-size:.94rem">Free trial includes 50 questions. No card needed.</p>
     </div>
   </section>
 
   <!-- Dashboard -->
   <section id="dash" hidden>
-    <h1 id="dash-title">Dashboard</h1>
-    <p class="sub" id="dash-sub"></p>
+    <div class="hero">
+      <img class="hero-folder" src="/folder.webp" alt="" />
+      <p class="eyebrow">Your dashboard</p>
+      <h1 id="dash-title">Dashboard</h1>
+      <p class="sub" id="dash-sub"></p>
+    </div>
 
     <div class="alert" id="low-alert" hidden>
       <h2 id="low-title"></h2>
@@ -160,9 +296,9 @@
     </div>
 
     <div class="stats">
-      <div class="stat"><div class="n" id="st-plan">—</div><div class="t">Current plan</div></div>
-      <div class="stat"><div class="n" id="st-left">—</div><div class="t">Questions left</div>
+      <div class="stat featured"><div class="n" id="st-left">—</div><div class="t">Questions left in your packet</div>
         <div class="bar"><i id="st-bar" style="width:0%"></i></div></div>
+      <div class="stat"><div class="n" id="st-plan">—</div><div class="t">Current plan</div></div>
       <div class="stat"><div class="n" id="st-used">—</div><div class="t">Questions answered</div></div>
       <div class="stat"><div class="n" id="st-docs">—</div><div class="t">Documents added</div></div>
       <div class="stat"><div class="n" id="st-stopped">0</div><div class="t">Spam / fast questions stopped (30 days)</div></div>
@@ -170,84 +306,130 @@
       <div class="stat"><div class="n" id="st-offtopic">0</div><div class="t">Off-topic questions turned away (30 days)</div></div>
     </div>
 
-    <div class="card cream">
-      <h2>1 · Add your business data</h2>
-      <p class="sub">Price list, timings, services, address — whatever customers ask. Upload a file or paste text. Your chatbot answers only from this data.</p>
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload files">
-        <b>Drop files here, or tap to choose</b><br />
-        <span style="font-size:.9rem">PDF, Excel, CSV, Word, or text file · up to 10 MB each</span>
-      </div>
-      <input type="file" id="file-input" hidden multiple accept=".pdf,.xlsx,.xls,.csv,.docx,.txt,.md" />
-      <label for="paste-title">Or paste text — title</label>
-      <input id="paste-title" type="text" placeholder="e.g. Price list and timings" />
-      <label for="paste-text">Text</label>
-      <textarea id="paste-text" placeholder="Laser treatment: ₹2,999 per session.&#10;Open Monday to Saturday, 10 AM to 8 PM."></textarea>
-      <p class="err" id="data-err" style="color:#c0392b"></p>
-      <p class="ok" id="data-ok" style="color:#1e7d32"></p>
-      <button class="btn" id="paste-add" type="button">Add this data</button>
-      <div id="doc-list" style="margin-top:1.2rem"></div>
-    </div>
-
     <div class="card">
-      <h2>2 · Choose where your chatbot works</h2>
-      <p class="sub">Pick one, two, or all three. It is included in your plan — no extra charge per channel.</p>
-      <div class="channels">
-        <div class="channel">
-          <h3>Website <span class="badge">Live</span></h3>
-          <p>A chat button in the corner of your website. Add one small code, done.</p>
-          <label class="switch"><input type="checkbox" id="ch-website" /><i></i></label>
-        </div>
-        <div class="channel">
-          <h3>WhatsApp <span class="badge soon">Coming soon</span></h3>
-          <p>Customers message your WhatsApp number and get instant answers. Switch it on and we will connect it for you when it launches.</p>
-          <label class="switch"><input type="checkbox" id="ch-whatsapp" /><i></i></label>
-        </div>
-        <div class="channel">
-          <h3>Instagram <span class="badge soon">Coming soon</span></h3>
-          <p>Instant answers in your Instagram DMs. Switch it on and we will connect it for you when it launches.</p>
-          <label class="switch"><input type="checkbox" id="ch-instagram" /><i></i></label>
+      <div class="step-head">
+        <div class="num">1</div>
+        <div>
+          <p class="eyebrow">Step 1 · Your data</p>
+          <h2>Add your business data</h2>
+          <p class="sub">Price list, timings, services, address — whatever customers ask. Upload a file or paste text. Your chatbot answers only from this data.</p>
         </div>
       </div>
-      <p class="ok" id="ch-ok"></p>
-      <label for="contact-phone">Your phone / WhatsApp number</label>
-      <p class="sub" style="margin:.2rem 0 .6rem">If a customer keeps asking things outside your data, or the chat is very busy, the chatbot will ask them to talk to you directly on this number.</p>
-      <div class="row">
-        <input id="contact-phone" type="tel" placeholder="e.g. +91 98765 43210" autocomplete="tel" style="flex:1;min-width:200px" />
-        <button class="btn" id="save-phone" type="button">Save number</button>
+      <div class="step-body">
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload files">
+          <b>Drop files here, or tap to choose</b><br />
+          <span style="font-size:.92rem">PDF, Excel, CSV, Word, or text file · up to 10 MB each</span>
+        </div>
+        <input type="file" id="file-input" hidden multiple accept=".pdf,.xlsx,.xls,.csv,.docx,.txt,.md" />
+        <label for="paste-title">Or paste text — title</label>
+        <input id="paste-title" type="text" placeholder="e.g. Price list and timings" />
+        <label for="paste-text">Text</label>
+        <textarea id="paste-text" placeholder="Laser treatment: ₹2,999 per session.&#10;Open Monday to Saturday, 10 AM to 8 PM."></textarea>
+        <p class="err" id="data-err"></p>
+        <p class="ok" id="data-ok"></p>
+        <button class="btn" id="paste-add" type="button">Add this data</button>
+        <div id="doc-list" style="margin-top:1.2rem"></div>
       </div>
-      <p class="ok" id="phone-ok"></p>
     </div>
 
-    <div class="card">
-      <h2>3 · Put it on your website</h2>
-      <p class="sub">Copy this one line and paste it on your website, just before <b>&lt;/body&gt;</b>. The chat button appears in the corner.</p>
-      <code class="snippet" id="snippet"></code>
-      <div class="row">
-        <button class="btn" id="copy-code" type="button">Copy code</button>
-        <button class="btn ghost" id="preview-widget" type="button">Preview chat button here</button>
+    <div class="card pale">
+      <div class="step-head">
+        <div class="num">2</div>
+        <div>
+          <p class="eyebrow">Step 2 · Channels</p>
+          <h2>Choose where your chatbot works</h2>
+          <p class="sub">Pick one, two, or all three. It is included in your plan — no extra charge per channel.</p>
+        </div>
       </div>
-      <p class="ok" id="copy-ok"></p>
+      <div class="step-body">
+        <div class="channels">
+          <div class="channel">
+            <div class="ic">🌐</div>
+            <h3>Website <span class="badge live">Live</span></h3>
+            <p>A chat button in the corner of your website. Add one small code, done.</p>
+            <div class="switch-row"><span>Use on website</span>
+              <label class="switch"><input type="checkbox" id="ch-website" /><i></i></label></div>
+          </div>
+          <div class="channel">
+            <div class="ic">💬</div>
+            <h3>WhatsApp <span class="badge soon">Coming soon</span></h3>
+            <p>Customers message your WhatsApp number and get instant answers. Switch it on and we will connect it for you when it launches.</p>
+            <div class="switch-row"><span>Use on WhatsApp</span>
+              <label class="switch"><input type="checkbox" id="ch-whatsapp" /><i></i></label></div>
+          </div>
+          <div class="channel">
+            <div class="ic">📸</div>
+            <h3>Instagram <span class="badge soon">Coming soon</span></h3>
+            <p>Instant answers in your Instagram DMs. Switch it on and we will connect it for you when it launches.</p>
+            <div class="switch-row"><span>Use on Instagram</span>
+              <label class="switch"><input type="checkbox" id="ch-instagram" /><i></i></label></div>
+          </div>
+        </div>
+        <p class="ok" id="ch-ok"></p>
+        <label for="contact-phone">Your phone / WhatsApp number</label>
+        <p class="sub" style="margin-top:0;font-size:.96rem">If a customer keeps asking things outside your data, or the chat is very busy, the chatbot will ask them to talk to you directly on this number.</p>
+        <div class="row" style="margin-top:.9rem">
+          <input id="contact-phone" type="tel" placeholder="e.g. +91 98765 43210" autocomplete="tel" style="flex:1;min-width:200px" />
+          <button class="btn" id="save-phone" type="button">Save number</button>
+        </div>
+        <p class="ok" id="phone-ok"></p>
+      </div>
     </div>
 
     <div class="card">
-      <h2>Test your chatbot</h2>
-      <p class="sub">Ask like a customer would. Test questions count from your packet, same as real ones.</p>
-      <div class="chatlog" id="chatlog"></div>
-      <form id="chat-form" class="row">
-        <input id="chat-input" type="text" placeholder="e.g. What is the price of laser treatment?" autocomplete="off" style="flex:1;min-width:200px" />
-        <button class="btn" type="submit" id="chat-send">Ask</button>
-      </form>
+      <div class="step-head">
+        <div class="num">3</div>
+        <div>
+          <p class="eyebrow">Step 3 · Go live</p>
+          <h2>Put it on your website</h2>
+          <p class="sub">Copy this one line and paste it on your website, just before <b>&lt;/body&gt;</b>. The chat button appears in the corner.</p>
+        </div>
+      </div>
+      <div class="step-body">
+        <code class="snippet" id="snippet"></code>
+        <div class="row">
+          <button class="btn" id="copy-code" type="button">Copy code</button>
+          <button class="btn ghost" id="preview-widget" type="button">Preview chat button here</button>
+        </div>
+        <p class="ok" id="copy-ok"></p>
+      </div>
+    </div>
+
+    <div class="card dark">
+      <div class="step-head">
+        <div class="num">✓</div>
+        <div>
+          <p class="eyebrow">Try it yourself</p>
+          <h2>Test your chatbot</h2>
+          <p class="sub">Ask like a customer would. Test questions count from your packet, same as real ones.</p>
+        </div>
+      </div>
+      <div class="step-body">
+        <div class="chatlog" id="chatlog"></div>
+        <form id="chat-form" class="row">
+          <input id="chat-input" type="text" placeholder="e.g. What is the price of laser treatment?" autocomplete="off" style="flex:1;min-width:200px" />
+          <button class="btn" type="submit" id="chat-send">Ask</button>
+        </form>
+      </div>
     </div>
 
     <div class="card">
-      <h2>Plans</h2>
-      <p class="sub" id="plan-note">One simple monthly price. Website, WhatsApp, and Instagram included — you choose where it works.</p>
-      <div class="plans" id="plans"></div>
-      <h2 style="margin-top:1.8rem;font-size:1.1rem">Need more questions this month?</h2>
-      <p class="sub">Buy an extra packet anytime. It adds to your current packet — nothing else changes.</p>
-      <div class="plans" id="topups"></div>
-      <p class="err" id="pay-err"></p>
-      <p class="ok" id="pay-ok"></p>
+      <div class="step-head">
+        <div class="num">₹</div>
+        <div>
+          <p class="eyebrow">Pricing</p>
+          <h2>Plans</h2>
+          <p class="sub" id="plan-note">One simple monthly price. Website, WhatsApp, and Instagram included — you choose where it works.</p>
+        </div>
+      </div>
+      <div class="step-body">
+        <div class="plans" id="plans"></div>
+        <h2 class="sub-head" style="font-size:1.35rem">Need more questions this month?</h2>
+        <p class="sub">Buy an extra packet anytime. It adds to your current packet — nothing else changes.</p>
+        <div class="plans topups" id="topups" style="margin-top:1.4rem"></div>
+        <p class="err" id="pay-err"></p>
+        <p class="ok" id="pay-ok"></p>
+      </div>
     </div>
   </section>
 </main>
@@ -318,6 +500,9 @@
       : "Your chatbot is live. Add or update data anytime — answers update instantly.";
     var planName = b.plan === "trial" ? "Free trial" : (config.plans[b.plan] ? config.plans[b.plan].name : b.plan);
     $("st-plan").textContent = planName;
+    var chip = $("plan-chip");
+    chip.hidden = false;
+    chip.textContent = planName;
     $("st-left").textContent = b.questionsLeft.toLocaleString("en-IN");
     $("st-used").textContent = b.questionsUsed.toLocaleString("en-IN") + " / " + b.questionsLimit.toLocaleString("en-IN");
     $("st-bar").style.width = (b.questionsLimit ? Math.round(100 * b.questionsLeft / b.questionsLimit) : 0) + "%";
@@ -612,10 +797,10 @@
     Object.keys(config.plans).forEach(function (key) {
       var plan = config.plans[key];
       var card = document.createElement("div");
-      card.className = "plan";
+      card.className = "plan" + (key === "growth" ? " featured" : "");
       var current = me.business.plan === key;
       card.innerHTML =
-        "<h3>" + plan.name + (current ? ' <span class="badge">Current</span>' : "") + "</h3>" +
+        "<h3>" + plan.name + (current ? ' <span class="badge live">Current</span>' : "") + (key === "growth" ? ' <span class="badge pop">Most popular</span>' : "") + "</h3>" +
         '<div class="price">' + inr(plan.amountPaise) + '</div><div class="per">per month</div>' +
         "<ul><li>" + plan.questions.toLocaleString("en-IN") + " questions / month</li>" +
         "<li>Website, WhatsApp &amp; Instagram</li><li>Unlimited data updates</li></ul>";
@@ -668,7 +853,7 @@
             description: (config.plans[planKey] ? config.plans[planKey].name + " plan" : config.topups[planKey].name) + (order.setupDue ? " + one-time setup" : ""),
             order_id: order.orderId,
             prefill: { email: me.user.email, name: me.user.name || "" },
-            theme: { color: "#1b1668" },
+            theme: { color: "#2a2190" },
             handler: function (resp) {
               api("/api/billing/verify", { method: "POST", body: JSON.stringify(resp) })
                 .then(function (data) {
