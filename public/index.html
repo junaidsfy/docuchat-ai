@@ -279,12 +279,21 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   .footer-grid{grid-template-columns:1fr 1fr}
   .hero-folder{opacity:.55}
 }
+.split>*,.tab-panel>*,.suite>*,.journey>*,.demo-panel>*,.signup-card>*,.price-grid>*,.proof>*{min-width:0}
+.msg{overflow-wrap:anywhere}
 @media (max-width:560px){
-  .header-cta .btn{padding:.55rem 1rem;font-size:.88rem}
-  .brand{font-size:1rem}
+  .header-in{gap:.7rem}
+  .header-cta .btn{padding:.55rem .9rem;font-size:.85rem;white-space:nowrap}
+  .brand{font-size:.98rem;gap:.4rem}
+  .brand img{width:32px;height:30px}
+  .menu-btn{width:40px;height:40px}
+  h1{font-size:clamp(2.15rem,11vw,2.7rem)}
+  .eyebrow{font-size:.68rem;padding:.38rem .8rem}
   .msg{max-width:92%}
   .footer-grid{grid-template-columns:1fr}
   .demo-chat{min-height:380px}
+  .demo-msgs{padding:1.1rem}
+  .trust{gap:.5rem 1.1rem;font-size:.9rem}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
