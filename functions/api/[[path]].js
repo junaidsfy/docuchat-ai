@@ -434,7 +434,8 @@ async function answerForBusiness(env, db, business, question, opts = {}) {
 function alertLevel(limit, used) {
   const left = limit - used;
   if (left <= 0) return "zero";
-  if (left <= 100 || left <= Math.ceil(limit * 0.1)) return "low";
+  const threshold = limit <= 100 ? Math.ceil(limit * 0.1) : Math.max(100, Math.ceil(limit * 0.1));
+  if (left <= threshold) return "low";
   return null;
 }
 async function maybeSendLowAlert(env, db, business) {
