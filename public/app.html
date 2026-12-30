@@ -96,6 +96,10 @@
   .msg{max-width:85%;padding:.7rem 1rem;border-radius:16px;line-height:1.5;white-space:pre-wrap}
   .msg.me{align-self:flex-end;background:var(--ink);color:var(--bg-deep);border-bottom-right-radius:6px}
   .msg.ai{align-self:flex-start;background:rgba(245,245,247,.09);border-bottom-left-radius:6px}
+  .alert{border-radius:20px;padding:1.4rem 1.6rem;margin-bottom:1.4rem;border:1px solid rgba(255,204,0,.45);background:rgba(255,204,0,.1)}
+  .alert.over{border-color:rgba(255,105,97,.55);background:rgba(255,105,97,.12)}
+  .alert h2{margin-bottom:.3rem}
+  .alert p{color:var(--muted);line-height:1.55;margin:0 0 1rem}
   footer{color:var(--faint);font-size:.88rem;text-align:center;padding:2rem 1rem 3rem}
   @media (max-width:640px){ .who{display:none} main{padding-top:1.6rem} }
 </style>
@@ -144,6 +148,16 @@
   <section id="dash" hidden>
     <h1 id="dash-title">Dashboard</h1>
     <p class="sub" id="dash-sub"></p>
+
+    <div class="alert" id="low-alert" hidden>
+      <h2 id="low-title"></h2>
+      <p id="low-text"></p>
+      <div class="row">
+        <button class="btn" id="low-buy" type="button"></button>
+        <button class="btn ghost" id="low-plans" type="button">See plans</button>
+        <button class="btn ghost" id="low-dismiss" type="button">Dismiss</button>
+      </div>
+    </div>
 
     <div class="stats">
       <div class="stat"><div class="n" id="st-plan">—</div><div class="t">Current plan</div></div>
@@ -219,6 +233,9 @@
       <h2>Plans</h2>
       <p class="sub" id="plan-note">One simple monthly price. Website, WhatsApp, and Instagram included — you choose where it works.</p>
       <div class="plans" id="plans"></div>
+      <h2 style="margin-top:1.8rem;font-size:1.1rem">Need more questions this month?</h2>
+      <p class="sub">Buy an extra packet anytime. It adds to your current packet — nothing else changes.</p>
+      <div class="plans" id="topups"></div>
       <p class="err" id="pay-err"></p>
       <p class="ok" id="pay-ok"></p>
     </div>
@@ -299,11 +316,40 @@
     $("ch-instagram").checked = !!b.channels.instagram;
     $("snippet").textContent =
       '<script src="' + location.origin + '/widget.js" data-key="' + b.publicKey + '" async><\/script>';
+    renderLowAlert(b);
     if (!b.setupPaid) {
       $("plan-note").textContent =
         "One simple monthly price. A one-time setup fee of " + inr(config.setupFeePaise) +
         " is added with your first plan. Website, WhatsApp, and Instagram included.";
     }
+  }
+  function renderLowAlert(b) {
+    var left = b.questionsLeft, limit = b.questionsLimit;
+    var level = left <= 0 ? "zero" : (left <= 100 || left <= Math.ceil(limit * 0.1)) ? "low" : null;
+    var box = $("low-alert");
+    if (!level) { box.hidden = true; return; }
+    var dismissKey = "dc-alert-" + b.id + "-" + level + "-" + limit;
+    if (localStorage.getItem(dismissKey)) { box.hidden = true; return; }
+    box.hidden = false;
+    box.classList.toggle("over", level === "zero");
+    $("low-title").textContent = level === "zero"
+      ? "Your questions are over"
+      : "Only " + left.toLocaleString("en-IN") + " questions left";
+    $("low-text").textContent = level === "zero"
+      ? "Your chatbot has paused. Buy an extra packet or renew your plan to start it again. If you do not need it right now, that is fine too."
+      : "Your packet is almost over. If you want more questions, buy an extra packet below. If not, well and good — the chatbot will simply pause when the packet ends.";
+    var topup = config.topups && config.topups.topup500;
+    $("low-buy").textContent = topup
+      ? "Buy 500 extra questions — " + inr(topup.amountPaise)
+      : "Buy extra questions";
+    $("low-buy").onclick = function () { buy("topup500", $("low-buy")); };
+    $("low-plans").onclick = function () {
+      document.getElementById("plans").scrollIntoView({ behavior: "smooth" });
+    };
+    $("low-dismiss").onclick = function () {
+      localStorage.setItem(dismissKey, "1");
+      box.hidden = true;
+    };
   }
   ["website", "whatsapp", "instagram"].forEach(function (k) {
     $("ch-" + k).addEventListener("change", function () {
@@ -554,6 +600,23 @@
       card.appendChild(btn);
       wrap.appendChild(card);
     });
+    var twrap = $("topups");
+    twrap.innerHTML = "";
+    Object.keys(config.topups || {}).forEach(function (key) {
+      var pack = config.topups[key];
+      var card = document.createElement("div");
+      card.className = "plan";
+      card.innerHTML =
+        "<h3>" + pack.name + "</h3>" +
+        '<div class="price">' + inr(pack.amountPaise) + '</div><div class="per">one-time</div>' +
+        "<ul><li>+" + pack.questions.toLocaleString("en-IN") + " questions</li><li>Adds to your current packet</li></ul>";
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "btn"; btn.style.width = "100%";
+      btn.textContent = "Buy " + pack.questions.toLocaleString("en-IN") + " questions";
+      btn.addEventListener("click", function () { buy(key, btn); });
+      card.appendChild(btn);
+      twrap.appendChild(card);
+    });
   }
   function loadRazorpay() {
     return new Promise(function (resolve, reject) {
@@ -576,7 +639,7 @@
             amount: order.amount,
             currency: "INR",
             name: "DocuChat AI",
-            description: config.plans[planKey].name + " plan" + (order.setupDue ? " + one-time setup" : ""),
+            description: (config.plans[planKey] ? config.plans[planKey].name + " plan" : config.topups[planKey].name) + (order.setupDue ? " + one-time setup" : ""),
             order_id: order.orderId,
             prefill: { email: me.user.email, name: me.user.name || "" },
             theme: { color: "#1b1668" },
@@ -585,8 +648,8 @@
                 .then(function (data) {
                   me.business = data.business;
                   renderBusiness(); renderPlans();
-                  $("pay-ok").textContent = "Payment done. Your " + config.plans[planKey].name +
-                    " plan is active with " + me.business.questionsLeft.toLocaleString("en-IN") + " questions.";
+                  $("pay-ok").textContent = "Payment done. You now have " +
+                    me.business.questionsLeft.toLocaleString("en-IN") + " questions left.";
                 })
                 .catch(function (e) { $("pay-err").textContent = e.message; })
                 .finally(function () { btn.disabled = false; });

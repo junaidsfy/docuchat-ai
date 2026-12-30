@@ -41,3 +41,10 @@ only when the Google secrets are set; redirect URI is
 `/api/auth/google/callback` on the same domain).
 
 Tests: `node test/saas.test.mjs` (29 checks, fake Gemini/Razorpay).
+
+Low-question alert: when 100 or 10% questions remain (or the packet ends),
+the dashboard shows a clear banner with a one-tap extra-packet button
+(500 questions ₹749, 1,000 questions ₹1,499 — adds to the current packet).
+An email alert is built in and sends once per threshold via Resend when
+`RESEND_API_KEY` and `EMAIL_FROM` secrets are set; until then only the
+dashboard banner shows.

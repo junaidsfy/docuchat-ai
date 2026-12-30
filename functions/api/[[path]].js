@@ -11,6 +11,10 @@ const PLANS = {
   pro: { name: "Pro", amountPaise: 399900, questions: 8000 },
 };
 const SETUP_FEE_PAISE = 99900; // one-time; first 5 businesses free
+const TOPUPS = {
+  topup500: { name: "Extra 500 questions", amountPaise: 74900, questions: 500 },
+  topup1000: { name: "Extra 1,000 questions", amountPaise: 149900, questions: 1000 },
+};
 const TRIAL_QUESTIONS = 50;
 const SESSION_DAYS = 30;
 
@@ -67,13 +71,17 @@ async function ensureTables(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, doc_id TEXT, idx INTEGER, text TEXT, page INTEGER)"),
     db.prepare("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT UNIQUE, name TEXT, password_hash TEXT, google_sub TEXT UNIQUE, created_at TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT, expires_at TEXT)"),
-    db.prepare("CREATE TABLE IF NOT EXISTS businesses (id TEXT PRIMARY KEY, owner_id TEXT, name TEXT, public_key TEXT UNIQUE, plan TEXT, questions_limit INTEGER, questions_used INTEGER, period_end TEXT, channels TEXT, setup_paid INTEGER, created_at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS businesses (id TEXT PRIMARY KEY, owner_id TEXT, name TEXT, public_key TEXT UNIQUE, plan TEXT, questions_limit INTEGER, questions_used INTEGER, period_end TEXT, channels TEXT, setup_paid INTEGER, created_at TEXT, alerts_sent TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS payments (id TEXT PRIMARY KEY, business_id TEXT, razorpay_order_id TEXT UNIQUE, razorpay_payment_id TEXT, plan TEXT, amount_paise INTEGER, status TEXT, created_at TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS auth_attempts (email TEXT, ts INTEGER)"),
   ]);
   const cols = (await db.prepare("PRAGMA table_info(documents)").all()).results || [];
   if (!cols.some((c) => c.name === "business_id")) {
     await db.prepare("ALTER TABLE documents ADD COLUMN business_id TEXT").run();
+  }
+  const bcols = (await db.prepare("PRAGMA table_info(businesses)").all()).results || [];
+  if (bcols.length && !bcols.some((c) => c.name === "alerts_sent")) {
+    await db.prepare("ALTER TABLE businesses ADD COLUMN alerts_sent TEXT").run();
   }
 }
 
@@ -232,11 +240,44 @@ async function answerForBusiness(env, db, business, question) {
     const top = topChunks(question, docs);
     const answer = await askGemini(env, question, top.map((r) => r.text).join("\n\n---\n\n"));
     const fresh = await db.prepare("SELECT questions_limit, questions_used FROM businesses WHERE id = ?").bind(business.id).first();
-    return { status: 200, body: { answer, questionsLeft: Math.max(0, fresh.questions_limit - fresh.questions_used) } };
+    const left = Math.max(0, fresh.questions_limit - fresh.questions_used);
+    const level = await maybeSendLowAlert(env, db, business).catch(() => alertLevel(fresh.questions_limit, fresh.questions_used));
+    return { status: 200, body: { answer, questionsLeft: left, lowQuestions: level === "low", questionsOver: level === "zero" } };
   } catch (err) {
     await refundQuestion(db, business.id);
     throw err;
   }
+}
+function alertLevel(limit, used) {
+  const left = limit - used;
+  if (left <= 0) return "zero";
+  if (left <= 100 || left <= Math.ceil(limit * 0.1)) return "low";
+  return null;
+}
+async function maybeSendLowAlert(env, db, business) {
+  const fresh = await db.prepare("SELECT * FROM businesses WHERE id = ?").bind(business.id).first();
+  const level = alertLevel(fresh.questions_limit, fresh.questions_used);
+  if (!level || fresh.alerts_sent === level || (level === "low" && fresh.alerts_sent === "zero")) return level;
+  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return level; // email key aane par chalega
+  const owner = await db.prepare("SELECT email, name FROM users WHERE id = ?").bind(fresh.owner_id).first();
+  if (!owner?.email) return level;
+  const left = Math.max(0, fresh.questions_limit - fresh.questions_used);
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.RESEND_API_KEY}` },
+    body: JSON.stringify({
+      from: env.EMAIL_FROM,
+      to: [owner.email],
+      subject: left > 0 ? `DocuChat AI: only ${left} questions left` : "DocuChat AI: your questions are over",
+      text: left > 0
+        ? `Hello ${owner.name || ""},\n\nYour DocuChat AI chatbot for ${fresh.name} has ${left} questions left in this packet.\nIf you want more, buy an extra packet or renew your plan from your dashboard. If not, no problem — the chatbot will simply pause when the packet ends.\n\n— DocuChat AI`
+        : `Hello ${owner.name || ""},\n\nYour DocuChat AI question packet for ${fresh.name} is over, so the chatbot has paused.\nBuy an extra packet or renew your plan from your dashboard to start it again.\n\n— DocuChat AI`,
+    }),
+  }).catch(() => null);
+  if (res?.ok) {
+    await db.prepare("UPDATE businesses SET alerts_sent = ? WHERE id = ?").bind(level, business.id).run();
+  }
+  return level;
 }
 async function activatePlan(db, businessId, planKey) {
   const plan = PLANS[planKey];
@@ -288,7 +329,8 @@ export async function onRequest(context) {
         googleLogin: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
         razorpay: !!(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
         razorpayKeyId: env.RAZORPAY_KEY_ID || null,
-        plans: PLANS, setupFeePaise: SETUP_FEE_PAISE, trialQuestions: TRIAL_QUESTIONS,
+        plans: PLANS, topups: TOPUPS, setupFeePaise: SETUP_FEE_PAISE, trialQuestions: TRIAL_QUESTIONS,
+        emailAlerts: !!(env.RESEND_API_KEY && env.EMAIL_FROM),
       });
     }
 
@@ -437,12 +479,12 @@ export async function onRequest(context) {
 
     if (path === "/api/billing/order" && method === "POST") {
       const planKey = String((await body()).plan || "");
-      const plan = PLANS[planKey];
+      const plan = PLANS[planKey] || TOPUPS[planKey];
       if (!plan) return json({ error: "Please choose a plan." }, 400);
       if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) {
         return json({ error: "Online payment is not switched on yet. Please contact us to activate your plan." }, 503);
       }
-      const setupDue = business.setup_paid ? 0 : SETUP_FEE_PAISE;
+      const setupDue = TOPUPS[planKey] || business.setup_paid ? 0 : SETUP_FEE_PAISE;
       const amount = plan.amountPaise + setupDue;
       const res = await fetch("https://api.razorpay.com/v1/orders", {
         method: "POST",
@@ -473,7 +515,13 @@ export async function onRequest(context) {
       if (payment.status !== "paid") {
         await db.prepare("UPDATE payments SET status = 'paid', razorpay_payment_id = ? WHERE id = ?")
           .bind(paymentId, payment.id).run();
-        await activatePlan(db, business.id, payment.plan);
+        if (TOPUPS[payment.plan]) {
+          await db.prepare("UPDATE businesses SET questions_limit = questions_limit + ?, alerts_sent = NULL WHERE id = ?")
+            .bind(TOPUPS[payment.plan].questions, business.id).run();
+        } else {
+          await activatePlan(db, business.id, payment.plan);
+          await db.prepare("UPDATE businesses SET alerts_sent = NULL WHERE id = ?").bind(business.id).run();
+        }
       }
       return json({ ok: true, business: publicBusiness(await businessOf(db, user.id)) });
     }

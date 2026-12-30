@@ -37,9 +37,17 @@ globalThis.fetch = async (url, opts = {}) => {
         : "This information is not available in your data.";
     return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: answer }] } }] }) };
   }
+  if (u.includes("api.resend.com/emails")) {
+    globalThis.__emails = globalThis.__emails || [];
+    globalThis.__emails.push(JSON.parse(opts.body));
+    return { ok: true, json: async () => ({ id: "email_1" }) };
+  }
   if (u.includes("api.razorpay.com/v1/orders")) {
     const body = JSON.parse(opts.body);
-    return { ok: true, json: async () => ({ id: "order_test_1", amount: body.amount }) };
+    globalThis.__orderSeq = (globalThis.__orderSeq || 0) + 1;
+    const id = globalThis.__orderSeq === 1 ? "order_test_1" : "order_test_" + globalThis.__orderSeq;
+    globalThis.__lastOrderId = id;
+    return { ok: true, json: async () => ({ id, amount: body.amount }) };
   }
   return { ok: true, json: async () => ({}) };
 };
@@ -148,6 +156,28 @@ check("me null when logged out", r.data.user === null);
 await call("/api/auth/logout", "POST", {}, cookieA);
 r = await call("/api/auth/me", "GET", null, cookieA);
 check("logout works", r.data.user === null);
+
+// low-question alert email + extra packet (top-up)
+// A is on starter 1000, used 0. Drain to 950 used -> next ask leaves 49 (low).
+env.RESEND_API_KEY = "test_resend_key";
+env.EMAIL_FROM = "DocuChat AI <alerts@example.com>";
+r = await call("/api/auth/login", "POST", { email: "asha@example.com", password: "password123" });
+const cookieA2 = r.cookie;
+sqlite.exec("UPDATE businesses SET questions_used = 950, alerts_sent = NULL WHERE name = 'Asha Chai'");
+r = await call("/api/business/ask", "POST", { question: "Masala chai price?" }, cookieA2);
+check("low flag in answer", r.data.lowQuestions === true && r.data.questionsLeft === 49, JSON.stringify(r.data));
+check("low email sent once", (globalThis.__emails || []).length === 1 && globalThis.__emails[0].to[0] === "asha@example.com" && globalThis.__emails[0].subject.includes("49"), JSON.stringify(globalThis.__emails));
+r = await call("/api/business/ask", "POST", { question: "Masala chai price?" }, cookieA2);
+check("no repeat low email", (globalThis.__emails || []).length === 1);
+
+// top-up order + verify adds 500 to packet, clears alert
+r = await call("/api/billing/order", "POST", { plan: "topup500" }, cookieA2);
+check("topup order 74900 no setup", r.data.amount === 74900 && r.data.setupDue === 0, JSON.stringify(r.data));
+const topupOrderId = globalThis.__lastOrderId;
+const sig2 = createHmac("sha256", RAZORPAY_SECRET).update(topupOrderId + "|pay_2").digest("hex");
+r = await call("/api/billing/verify", "POST", { razorpay_order_id: topupOrderId, razorpay_payment_id: "pay_2", razorpay_signature: sig2 }, cookieA2);
+check("topup adds 500 (limit 1500)", r.data.business.questionsLimit === 1500, JSON.stringify(r.data.business));
+check("topup keeps used count", r.data.business.questionsUsed === 952, JSON.stringify(r.data.business));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
