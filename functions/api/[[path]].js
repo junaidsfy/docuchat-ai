@@ -369,7 +369,6 @@ async function answerForBusiness(env, db, business, question, opts = {}) {
     }
   }
 
-  if (!env.GEMINI_API_KEY) return { status: 503, body: { error: "AI is offline right now. Please try again shortly." } };
   const docs = await getDocuments(db, business.id);
   if (!docs.length) return { status: 200, body: { answer: NOT_AVAILABLE } };
   const top = topChunks(question, docs);
@@ -379,6 +378,7 @@ async function answerForBusiness(env, db, business, question, opts = {}) {
     //    packet bhi nahi katega. Baar-baar ho to owner ka number.
     return { status: 200, body: { ...(await offTopicReply(db, business, visitor)), questionsLeft: await leftNow() } };
   }
+  if (!env.GEMINI_API_KEY) return { status: 503, body: { error: "AI is offline right now. Please try again shortly." } };
 
   if (!owner) {
     // 4) poore platform par bheed ka backstop
