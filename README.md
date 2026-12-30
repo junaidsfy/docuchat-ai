@@ -23,3 +23,21 @@ npx wrangler pages secret put GEMINI_API_KEY --project-name=docuchat-ai
 ```
 
 Built by Junaid Saifi.
+
+## SaaS (Phase 1)
+
+Businesses sign up at `/app.html`, add their data, and get a chatbot they can
+put on their website with one line (`public/widget.js`). WhatsApp and
+Instagram channels can be chosen in the dashboard; connecting them is
+Phase 2/3. Plans: Starter ₹1,499/month (1,000 questions), Growth ₹2,499
+(3,000), Pro ₹3,999 (8,000). One-time setup ₹999, free for the first 5
+businesses. Free trial: 50 questions. Clients never see any API key —
+questions are counted against their packet in D1.
+
+Secrets needed on Cloudflare Pages (production + preview):
+`GEMINI_API_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (Google login button appears
+only when the Google secrets are set; redirect URI is
+`/api/auth/google/callback` on the same domain).
+
+Tests: `node test/saas.test.mjs` (29 checks, fake Gemini/Razorpay).

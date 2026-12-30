@@ -1,67 +1,118 @@
 // DocuChat AI backend — Cloudflare Pages Functions.
-// The Gemini API key lives only in the GEMINI_API_KEY secret on Cloudflare.
-// Documents and chunks are stored in the D1 database bound as DB.
+// Secrets (Cloudflare only, never in code): GEMINI_API_KEY,
+// RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET.
+// Demo data lives with business_id NULL; every signed-up business is isolated.
 
 const MODEL = "gemini-3.5-flash-lite";
 const NOT_AVAILABLE = "This information is not available in your data.";
+const PLANS = {
+  starter: { name: "Starter", amountPaise: 149900, questions: 1000 },
+  growth: { name: "Growth", amountPaise: 249900, questions: 3000 },
+  pro: { name: "Pro", amountPaise: 399900, questions: 8000 },
+};
+const SETUP_FEE_PAISE = 99900; // one-time; first 5 businesses free
+const TRIAL_QUESTIONS = 50;
+const SESSION_DAYS = 30;
 
-function json(data, status = 200) {
+function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extraHeaders },
   });
+}
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
+const enc = new TextEncoder();
+const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const uid = () => crypto.randomUUID();
+const randomHex = (n) => toHex(crypto.getRandomValues(new Uint8Array(n)).buffer);
+async function sha256Hex(text) {
+  return toHex(await crypto.subtle.digest("SHA-256", enc.encode(text)));
+}
+async function hmacHex(secret, text) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return toHex(await crypto.subtle.sign("HMAC", key, enc.encode(text)));
+}
+function safeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, key, 256);
+  return `100000:${b64(salt.buffer)}:${b64(bits)}`;
+}
+async function verifyPassword(password, stored) {
+  const [iter, saltB64, hashB64] = String(stored || "").split(":");
+  if (!iter || !saltB64 || !hashB64) return false;
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: fromB64(saltB64), iterations: Number(iter), hash: "SHA-256" }, key, 256
+  );
+  return safeEqual(b64(bits), hashB64);
 }
 
 async function ensureTables(db) {
   await db.batch([
-    db.prepare(
-      "CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, name TEXT, demo INTEGER, added_at TEXT)"
-    ),
-    db.prepare(
-      "CREATE TABLE IF NOT EXISTS chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, doc_id TEXT, idx INTEGER, text TEXT, page INTEGER)"
-    ),
+    db.prepare("CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, name TEXT, demo INTEGER, added_at TEXT, business_id TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, doc_id TEXT, idx INTEGER, text TEXT, page INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT UNIQUE, name TEXT, password_hash TEXT, google_sub TEXT UNIQUE, created_at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id TEXT, expires_at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS businesses (id TEXT PRIMARY KEY, owner_id TEXT, name TEXT, public_key TEXT UNIQUE, plan TEXT, questions_limit INTEGER, questions_used INTEGER, period_end TEXT, channels TEXT, setup_paid INTEGER, created_at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS payments (id TEXT PRIMARY KEY, business_id TEXT, razorpay_order_id TEXT UNIQUE, razorpay_payment_id TEXT, plan TEXT, amount_paise INTEGER, status TEXT, created_at TEXT)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS auth_attempts (email TEXT, ts INTEGER)"),
   ]);
+  const cols = (await db.prepare("PRAGMA table_info(documents)").all()).results || [];
+  if (!cols.some((c) => c.name === "business_id")) {
+    await db.prepare("ALTER TABLE documents ADD COLUMN business_id TEXT").run();
+  }
 }
 
-async function getDocuments(db) {
-  await ensureTables(db);
-  const docs = (await db.prepare("SELECT * FROM documents ORDER BY added_at").all()).results || [];
+async function getDocuments(db, businessId) {
+  const docs = (await db
+    .prepare(businessId
+      ? "SELECT * FROM documents WHERE business_id = ? ORDER BY added_at"
+      : "SELECT * FROM documents WHERE business_id IS NULL ORDER BY added_at")
+    .bind(...(businessId ? [businessId] : []))
+    .all()).results || [];
   const out = [];
   for (const d of docs) {
-    const chunks =
-      (await db
-        .prepare("SELECT text, page FROM chunks WHERE doc_id = ? ORDER BY idx")
-        .bind(d.id)
-        .all()).results || [];
-    out.push({
-      id: d.id,
-      name: d.name,
-      demo: !!d.demo,
-      addedAt: d.added_at,
-      chunks: chunks.map((c) => ({ text: c.text, page: c.page })),
-    });
+    const chunks = (await db
+      .prepare("SELECT text, page FROM chunks WHERE doc_id = ? ORDER BY idx")
+      .bind(d.id).all()).results || [];
+    out.push({ id: d.id, name: d.name, demo: !!d.demo, addedAt: d.added_at, chunks: chunks.map((c) => ({ text: c.text, page: c.page })) });
   }
   return out;
 }
 
-async function putDocuments(db, docs) {
-  await ensureTables(db);
-  const stmts = [db.prepare("DELETE FROM chunks"), db.prepare("DELETE FROM documents")];
+async function putDocuments(db, docs, businessId) {
+  const old = (await db
+    .prepare(businessId ? "SELECT id FROM documents WHERE business_id = ?" : "SELECT id FROM documents WHERE business_id IS NULL")
+    .bind(...(businessId ? [businessId] : [])).all()).results || [];
+  const stmts = [];
+  for (const d of old) {
+    stmts.push(db.prepare("DELETE FROM chunks WHERE doc_id = ?").bind(d.id));
+    stmts.push(db.prepare("DELETE FROM documents WHERE id = ?").bind(d.id));
+  }
   for (const d of docs.slice(0, 50)) {
-    stmts.push(
-      db
-        .prepare("INSERT INTO documents (id, name, demo, added_at) VALUES (?, ?, ?, ?)")
-        .bind(String(d.id), String(d.name || "Document"), d.demo ? 1 : 0, String(d.addedAt || ""))
-    );
+    const docId = businessId ? `${businessId}:${String(d.id).slice(0, 80)}` : String(d.id);
+    stmts.push(db.prepare("INSERT INTO documents (id, name, demo, added_at, business_id) VALUES (?, ?, ?, ?, ?)")
+      .bind(docId, String(d.name || "Document").slice(0, 200), d.demo ? 1 : 0, String(d.addedAt || ""), businessId || null));
     (d.chunks || []).slice(0, 2000).forEach((c, i) => {
-      stmts.push(
-        db
-          .prepare("INSERT INTO chunks (doc_id, idx, text, page) VALUES (?, ?, ?, ?)")
-          .bind(String(d.id), i, String(c.text || "").slice(0, 4000), c.page ?? null)
-      );
+      stmts.push(db.prepare("INSERT INTO chunks (doc_id, idx, text, page) VALUES (?, ?, ?, ?)")
+        .bind(docId, i, String(c.text || "").slice(0, 4000), c.page ?? null));
     });
   }
-  await db.batch(stmts);
+  if (stmts.length) await db.batch(stmts);
 }
 
 const STOP = new Set(
@@ -73,30 +124,23 @@ const SYNONYMS = {
   appointment: ["appointment", "book", "booking", "visit"],
   address: ["address", "location", "pata", "kahan"],
 };
-
 function tokenize(text) {
-  return String(text || "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .split(/\s+/)
-    .filter((w) => w.length > 2 && !STOP.has(w));
+  return String(text || "").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
 }
-
 function topChunks(question, docs, limit = 4) {
   const qTokens = tokenize(question);
   const expanded = new Set(qTokens);
   for (const [key, words] of Object.entries(SYNONYMS)) {
-    if (words.some((w) => qTokens.includes(w))) words.forEach((w) => expanded.add(w)), expanded.add(key);
+    if (words.some((w) => qTokens.includes(w))) { words.forEach((w) => expanded.add(w)); expanded.add(key); }
   }
   const ranked = [];
   let order = 0;
-  for (const doc of docs) {
-    for (const chunk of doc.chunks || []) {
-      const text = String(chunk.text || "").toLowerCase();
-      let score = 0;
-      for (const t of expanded) if (text.includes(t)) score += qTokens.includes(t) ? 2 : 1;
-      ranked.push({ text: chunk.text, score, order: order++ });
-    }
+  for (const doc of docs) for (const chunk of doc.chunks || []) {
+    const text = String(chunk.text || "").toLowerCase();
+    let score = 0;
+    for (const t of expanded) if (text.includes(t)) score += qTokens.includes(t) ? 2 : 1;
+    ranked.push({ text: chunk.text, score, order: order++ });
   }
   ranked.sort((a, b) => b.score - a.score || a.order - b.order);
   const positive = ranked.filter((r) => r.score > 0);
@@ -105,25 +149,18 @@ function topChunks(question, docs, limit = 4) {
 
 async function askGemini(env, question, context) {
   const prompt =
-    "You are DocuChat AI. Answer the user's question using only the information below.\n" +
-    "Rules:\n" +
+    "You are DocuChat AI. Answer the user's question using only the information below.\nRules:\n" +
     "1. Always reply in clear, proper English, even if the question or the information is in another language.\n" +
     "2. Use only the information below. Do not add anything from outside it.\n" +
     "3. Never mention documents, sources, sections, or where the information came from. No citations, no labels, no headings.\n" +
     "4. Keep the answer short and clear, in plain text.\n" +
     `5. If the answer is not in the information, reply exactly: "${NOT_AVAILABLE}"\n\n` +
     "Information:\n" + context + "\n\nQuestion: " + question;
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 800 },
-      }),
-    }
-  );
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 800 } }),
+  });
   if (!res.ok) throw new Error("gemini-http-" + res.status);
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
@@ -131,43 +168,314 @@ async function askGemini(env, question, context) {
   return text;
 }
 
+function sessionCookie(token) {
+  return `dc_session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}`;
+}
+async function createSession(db, userId) {
+  const token = randomHex(32);
+  const expires = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
+  await db.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
+    .bind(await sha256Hex(token), userId, expires).run();
+  return token;
+}
+async function currentUser(db, request) {
+  const match = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)dc_session=([a-f0-9]+)/);
+  if (!match) return null;
+  const row = await db.prepare(
+    "SELECT u.id, u.email, u.name FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
+  ).bind(await sha256Hex(match[1]), new Date().toISOString()).first();
+  return row || null;
+}
+async function businessOf(db, userId) {
+  return (await db.prepare("SELECT * FROM businesses WHERE owner_id = ? ORDER BY created_at LIMIT 1").bind(userId).first()) || null;
+}
+function publicBusiness(b) {
+  if (!b) return null;
+  let channels = { website: true, whatsapp: false, instagram: false };
+  try { channels = { ...channels, ...JSON.parse(b.channels || "{}") }; } catch {}
+  return {
+    id: b.id, name: b.name, publicKey: b.public_key, plan: b.plan,
+    questionsLimit: b.questions_limit, questionsUsed: b.questions_used,
+    questionsLeft: Math.max(0, b.questions_limit - b.questions_used),
+    periodEnd: b.period_end, channels, setupPaid: !!b.setup_paid,
+  };
+}
+async function createBusiness(db, userId, name) {
+  const id = uid();
+  const count = await db.prepare("SELECT COUNT(*) AS n FROM businesses").first();
+  const setupFree = (count?.n || 0) < 5;
+  await db.prepare(
+    "INSERT INTO businesses (id, owner_id, name, public_key, plan, questions_limit, questions_used, period_end, channels, setup_paid, created_at) VALUES (?, ?, ?, ?, 'trial', ?, 0, NULL, ?, ?, ?)"
+  ).bind(id, userId, String(name || "My Business").slice(0, 120), "dc_" + randomHex(16),
+    TRIAL_QUESTIONS, JSON.stringify({ website: true, whatsapp: false, instagram: false }),
+    setupFree ? 1 : 0, new Date().toISOString()).run();
+  return businessOf(db, userId);
+}
+
+async function takeQuestion(db, business) {
+  const res = await db.prepare(
+    "UPDATE businesses SET questions_used = questions_used + 1 WHERE id = ? AND questions_used < questions_limit"
+  ).bind(business.id).run();
+  return (res?.meta?.changes || 0) > 0;
+}
+async function refundQuestion(db, businessId) {
+  await db.prepare("UPDATE businesses SET questions_used = MAX(0, questions_used - 1) WHERE id = ?").bind(businessId).run();
+}
+async function answerForBusiness(env, db, business, question) {
+  if (!env.GEMINI_API_KEY) return { status: 503, body: { error: "AI is offline right now. Please try again shortly." } };
+  const docs = await getDocuments(db, business.id);
+  if (!docs.length) return { status: 200, body: { answer: NOT_AVAILABLE } };
+  if (!(await takeQuestion(db, business))) {
+    return { status: 200, body: { answer: "This month's question limit is over. Please ask the business to renew the plan.", limitOver: true } };
+  }
+  try {
+    const top = topChunks(question, docs);
+    const answer = await askGemini(env, question, top.map((r) => r.text).join("\n\n---\n\n"));
+    const fresh = await db.prepare("SELECT questions_limit, questions_used FROM businesses WHERE id = ?").bind(business.id).first();
+    return { status: 200, body: { answer, questionsLeft: Math.max(0, fresh.questions_limit - fresh.questions_used) } };
+  } catch (err) {
+    await refundQuestion(db, business.id);
+    throw err;
+  }
+}
+async function activatePlan(db, businessId, planKey) {
+  const plan = PLANS[planKey];
+  const periodEnd = new Date(Date.now() + 30 * 86400000).toISOString();
+  await db.prepare(
+    "UPDATE businesses SET plan = ?, questions_limit = ?, questions_used = 0, period_end = ?, setup_paid = 1 WHERE id = ?"
+  ).bind(planKey, plan.questions, periodEnd, businessId).run();
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, "") || "/";
+  const method = request.method;
+  const body = async () => (await request.json().catch(() => null)) || {};
 
   try {
-    if (path === "/api/status" && request.method === "GET") {
+    if (method === "OPTIONS" && path.startsWith("/api/widget/")) {
+      return new Response(null, { status: 204, headers: CORS });
+    }
+    await ensureTables(env.DB);
+    const db = env.DB;
+
+    if (path === "/api/status" && method === "GET") {
       if (!env.GEMINI_API_KEY) return json({ live: false, reason: "no-key" });
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}`,
-        { headers: { "x-goog-api-key": env.GEMINI_API_KEY } }
-      );
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}`,
+        { headers: { "x-goog-api-key": env.GEMINI_API_KEY } });
       return json({ live: res.ok });
     }
-
-    if (path === "/api/documents" && request.method === "GET") {
-      return json({ docs: await getDocuments(env.DB) });
+    if (path === "/api/documents" && method === "GET") return json({ docs: await getDocuments(db, null) });
+    if (path === "/api/documents" && method === "PUT") {
+      const b = await body();
+      if (!Array.isArray(b.docs)) return json({ error: "docs array required" }, 400);
+      await putDocuments(db, b.docs, null);
+      return json({ ok: true, docs: b.docs.length });
     }
-
-    if (path === "/api/documents" && request.method === "PUT") {
-      const body = await request.json().catch(() => null);
-      if (!body || !Array.isArray(body.docs)) return json({ error: "docs array required" }, 400);
-      await putDocuments(env.DB, body.docs);
-      return json({ ok: true, docs: body.docs.length });
-    }
-
-    if (path === "/api/ask" && request.method === "POST") {
-      const body = await request.json().catch(() => null);
-      const question = String(body?.question || "").trim().slice(0, 1000);
+    if (path === "/api/ask" && method === "POST") {
+      const question = String((await body()).question || "").trim().slice(0, 1000);
       if (!question) return json({ error: "question required" }, 400);
       if (!env.GEMINI_API_KEY) return json({ error: "AI is offline" }, 503);
-      const docs = await getDocuments(env.DB);
+      const docs = await getDocuments(db, null);
       const top = topChunks(question, docs);
       if (!top.length) return json({ answer: NOT_AVAILABLE });
-      const context = top.map((r) => r.text).join("\n\n---\n\n");
-      const answer = await askGemini(env, question, context);
-      return json({ answer });
+      return json({ answer: await askGemini(env, question, top.map((r) => r.text).join("\n\n---\n\n")) });
+    }
+
+    if (path === "/api/config" && method === "GET") {
+      return json({
+        googleLogin: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+        razorpay: !!(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
+        razorpayKeyId: env.RAZORPAY_KEY_ID || null,
+        plans: PLANS, setupFeePaise: SETUP_FEE_PAISE, trialQuestions: TRIAL_QUESTIONS,
+      });
+    }
+
+    if (path === "/api/auth/signup" && method === "POST") {
+      const b = await body();
+      const email = String(b.email || "").trim().toLowerCase();
+      const password = String(b.password || "");
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Please enter a valid email." }, 400);
+      if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
+      const existing = await db.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+      if (existing) return json({ error: "This email is already registered. Please log in." }, 409);
+      const userId = uid();
+      await db.prepare("INSERT INTO users (id, email, name, password_hash, google_sub, created_at) VALUES (?, ?, ?, ?, NULL, ?)")
+        .bind(userId, email, String(b.name || "").slice(0, 80), await hashPassword(password), new Date().toISOString()).run();
+      const business = await createBusiness(db, userId, b.businessName);
+      const token = await createSession(db, userId);
+      return json({ ok: true, user: { email, name: b.name || "" }, business: publicBusiness(business) },
+        200, { "Set-Cookie": sessionCookie(token) });
+    }
+    if (path === "/api/auth/login" && method === "POST") {
+      const b = await body();
+      const email = String(b.email || "").trim().toLowerCase();
+      const since = Date.now() - 15 * 60000;
+      const attempts = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email = ? AND ts > ?").bind(email, since).first();
+      if ((attempts?.n || 0) >= 10) return json({ error: "Too many tries. Please wait 15 minutes." }, 429);
+      const user = await db.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
+      if (!user || !(await verifyPassword(String(b.password || ""), user.password_hash))) {
+        await db.prepare("INSERT INTO auth_attempts (email, ts) VALUES (?, ?)").bind(email, Date.now()).run();
+        return json({ error: "Email or password is wrong." }, 401);
+      }
+      await db.prepare("DELETE FROM auth_attempts WHERE email = ?").bind(email).run();
+      const token = await createSession(db, user.id);
+      return json({ ok: true, user: { email: user.email, name: user.name }, business: publicBusiness(await businessOf(db, user.id)) },
+        200, { "Set-Cookie": sessionCookie(token) });
+    }
+    if (path === "/api/auth/logout" && method === "POST") {
+      const match = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)dc_session=([a-f0-9]+)/);
+      if (match) await db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256Hex(match[1])).run();
+      return json({ ok: true }, 200, { "Set-Cookie": "dc_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0" });
+    }
+    if (path === "/api/auth/me" && method === "GET") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ user: null });
+      return json({ user: { email: user.email, name: user.name }, business: publicBusiness(await businessOf(db, user.id)) });
+    }
+
+    if (path === "/api/auth/google" && method === "GET") {
+      if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return json({ error: "Google login is not set up yet." }, 503);
+      const state = randomHex(16);
+      const authUrl = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
+        client_id: env.GOOGLE_CLIENT_ID, redirect_uri: `${url.origin}/api/auth/google/callback`,
+        response_type: "code", scope: "openid email profile", state, prompt: "select_account",
+      });
+      return new Response(null, { status: 302, headers: {
+        Location: authUrl,
+        "Set-Cookie": `dc_oauth_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`,
+      } });
+    }
+    if (path === "/api/auth/google/callback" && method === "GET") {
+      if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return json({ error: "Google login is not set up yet." }, 503);
+      const code = url.searchParams.get("code");
+      const state = url.searchParams.get("state");
+      const cookieState = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)dc_oauth_state=([a-f0-9]+)/)?.[1];
+      if (!code || !state || state !== cookieState) return json({ error: "Google login failed. Please try again." }, 400);
+      const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
+          redirect_uri: `${url.origin}/api/auth/google/callback`, grant_type: "authorization_code",
+        }),
+      });
+      if (!tokenRes.ok) return json({ error: "Google login failed. Please try again." }, 502);
+      const tokens = await tokenRes.json();
+      const infoRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo",
+        { headers: { Authorization: `Bearer ${tokens.access_token}` } });
+      if (!infoRes.ok) return json({ error: "Google login failed. Please try again." }, 502);
+      const info = await infoRes.json();
+      if (!info.email || info.email_verified === false) return json({ error: "Google email is not verified." }, 400);
+      const email = String(info.email).toLowerCase();
+      let user = await db.prepare("SELECT * FROM users WHERE google_sub = ? OR email = ?").bind(info.sub, email).first();
+      if (!user) {
+        const userId = uid();
+        await db.prepare("INSERT INTO users (id, email, name, password_hash, google_sub, created_at) VALUES (?, ?, ?, NULL, ?, ?)")
+          .bind(userId, email, String(info.name || "").slice(0, 80), info.sub, new Date().toISOString()).run();
+        await createBusiness(db, userId, info.name ? `${info.name}'s Business` : "My Business");
+        user = { id: userId };
+      } else if (!user.google_sub) {
+        await db.prepare("UPDATE users SET google_sub = ? WHERE id = ?").bind(info.sub, user.id).run();
+      }
+      const token = await createSession(db, user.id);
+      return new Response(null, { status: 302, headers: { Location: "/app.html", "Set-Cookie": sessionCookie(token) } });
+    }
+
+    if (path === "/api/widget/info" && method === "GET") {
+      const business = await db.prepare("SELECT * FROM businesses WHERE public_key = ?")
+        .bind(url.searchParams.get("key") || "").first();
+      if (!business) return json({ error: "not found" }, 404, CORS);
+      return json({ name: business.name, websiteEnabled: !!publicBusiness(business).channels.website }, 200, CORS);
+    }
+    if (path === "/api/widget/ask" && method === "POST") {
+      const b = await body();
+      const question = String(b.question || "").trim().slice(0, 1000);
+      if (!question) return json({ error: "question required" }, 400, CORS);
+      const business = await db.prepare("SELECT * FROM businesses WHERE public_key = ?").bind(String(b.key || "")).first();
+      if (!business) return json({ error: "not found" }, 404, CORS);
+      if (!publicBusiness(business).channels.website) {
+        return json({ answer: "Chat is switched off for this website right now." }, 200, CORS);
+      }
+      const result = await answerForBusiness(env, db, business, question);
+      return json(result.body, result.status, CORS);
+    }
+
+    const user = await currentUser(db, request);
+    if (!user) return json({ error: "Please log in first." }, 401);
+    const business = await businessOf(db, user.id);
+    if (!business) return json({ error: "No business found for this account." }, 404);
+
+    if (path === "/api/business" && method === "PATCH") {
+      const b = await body();
+      const channels = { ...publicBusiness(business).channels };
+      if (b.channels && typeof b.channels === "object") {
+        for (const k of ["website", "whatsapp", "instagram"]) {
+          if (typeof b.channels[k] === "boolean") channels[k] = b.channels[k];
+        }
+      }
+      const name = b.name ? String(b.name).slice(0, 120) : business.name;
+      await db.prepare("UPDATE businesses SET name = ?, channels = ? WHERE id = ?")
+        .bind(name, JSON.stringify(channels), business.id).run();
+      return json({ ok: true, business: publicBusiness(await businessOf(db, user.id)) });
+    }
+    if (path === "/api/business/documents" && method === "GET") {
+      return json({ docs: await getDocuments(db, business.id) });
+    }
+    if (path === "/api/business/documents" && method === "PUT") {
+      const b = await body();
+      if (!Array.isArray(b.docs)) return json({ error: "docs array required" }, 400);
+      await putDocuments(db, b.docs, business.id);
+      return json({ ok: true, docs: b.docs.length });
+    }
+    if (path === "/api/business/ask" && method === "POST") {
+      const question = String((await body()).question || "").trim().slice(0, 1000);
+      if (!question) return json({ error: "question required" }, 400);
+      const result = await answerForBusiness(env, db, business, question);
+      return json(result.body, result.status);
+    }
+
+    if (path === "/api/billing/order" && method === "POST") {
+      const planKey = String((await body()).plan || "");
+      const plan = PLANS[planKey];
+      if (!plan) return json({ error: "Please choose a plan." }, 400);
+      if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) {
+        return json({ error: "Online payment is not switched on yet. Please contact us to activate your plan." }, 503);
+      }
+      const setupDue = business.setup_paid ? 0 : SETUP_FEE_PAISE;
+      const amount = plan.amountPaise + setupDue;
+      const res = await fetch("https://api.razorpay.com/v1/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Basic " + b64(enc.encode(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`).buffer),
+        },
+        body: JSON.stringify({ amount, currency: "INR", receipt: `dc_${business.id.slice(0, 8)}_${Date.now()}`,
+          notes: { business_id: business.id, plan: planKey } }),
+      });
+      if (!res.ok) return json({ error: "Could not start payment. Please try again." }, 502);
+      const order = await res.json();
+      await db.prepare("INSERT INTO payments (id, business_id, razorpay_order_id, razorpay_payment_id, plan, amount_paise, status, created_at) VALUES (?, ?, ?, NULL, ?, ?, 'created', ?)")
+        .bind(uid(), business.id, order.id, planKey, amount, new Date().toISOString()).run();
+      return json({ orderId: order.id, amount, keyId: env.RAZORPAY_KEY_ID, plan: planKey, setupDue });
+    }
+    if (path === "/api/billing/verify" && method === "POST") {
+      const b = await body();
+      const orderId = String(b.razorpay_order_id || "");
+      const paymentId = String(b.razorpay_payment_id || "");
+      const signature = String(b.razorpay_signature || "");
+      if (!env.RAZORPAY_KEY_SECRET) return json({ error: "Online payment is not switched on yet." }, 503);
+      const expected = await hmacHex(env.RAZORPAY_KEY_SECRET, `${orderId}|${paymentId}`);
+      if (!safeEqual(expected, signature)) return json({ error: "Payment could not be verified." }, 400);
+      const payment = await db.prepare("SELECT * FROM payments WHERE razorpay_order_id = ? AND business_id = ?")
+        .bind(orderId, business.id).first();
+      if (!payment) return json({ error: "Payment not found." }, 404);
+      if (payment.status !== "paid") {
+        await db.prepare("UPDATE payments SET status = 'paid', razorpay_payment_id = ? WHERE id = ?")
+          .bind(paymentId, payment.id).run();
+        await activatePlan(db, business.id, payment.plan);
+      }
+      return json({ ok: true, business: publicBusiness(await businessOf(db, user.id)) });
     }
 
     return json({ error: "not found" }, 404);

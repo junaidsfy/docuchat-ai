@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="DocuChat AI dashboard — add your business data, get your chatbot, and put it on your website, WhatsApp, or Instagram." />
+<link rel="icon" href="data:," />
+<title>DocuChat AI — Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  :root{
+    --bg:#1b1668; --bg-deep:#141052; --ink:#f5f5f7;
+    --muted:rgba(245,245,247,.72); --faint:rgba(245,245,247,.5);
+    --line:rgba(245,245,247,.14); --link:#7ec8ff; --mint:#30d158;
+    --cream:#f7f5ee; --cream-ink:#141052;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+    background:linear-gradient(180deg,#221b7d 0%,#1b1668 42%,#16115a 100%);min-height:100dvh;-webkit-font-smoothing:antialiased}
+  a{color:var(--link)}
+  header{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:1.5rem;
+    padding:1rem max(6vw,calc((100vw - 1080px)/2));
+    background:rgba(20,16,82,.72);backdrop-filter:saturate(160%) blur(20px);border-bottom:1px solid rgba(245,245,247,.1)}
+  .brand{font-size:1.06rem;font-weight:600;letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
+  .brand span{color:var(--link)}
+  header .spacer{flex:1}
+  .who{color:var(--muted);font-size:.9rem}
+  main{max-width:1080px;margin:0 auto;padding:2.5rem max(6vw,1.25rem) 5rem}
+  h1{font-size:clamp(1.9rem,4.5vw,2.8rem);letter-spacing:-.02em;margin:.2rem 0 .5rem;font-weight:650}
+  h2{font-size:1.35rem;letter-spacing:-.01em;margin:0 0 .4rem;font-weight:620}
+  .sub{color:var(--muted);line-height:1.55;margin:0 0 1.6rem;max-width:42rem}
+  .card{background:rgba(245,245,247,.055);border:1px solid var(--line);border-radius:22px;padding:1.6rem;margin-bottom:1.4rem}
+  .card.cream{background:var(--cream);color:var(--cream-ink);border-color:transparent}
+  .card.cream .sub{color:rgba(20,16,82,.68)}
+  label{display:block;font-size:.88rem;color:var(--muted);margin:1rem 0 .35rem}
+  .cream label{color:rgba(20,16,82,.68)}
+  input[type=text],input[type=email],input[type=password],textarea{
+    width:100%;padding:.8rem 1rem;border-radius:14px;border:1px solid var(--line);
+    background:rgba(20,16,82,.45);color:var(--ink);font:inherit;font-size:1rem;outline:none}
+  .cream input,.cream textarea{background:#fff;border-color:rgba(20,16,82,.16);color:var(--cream-ink)}
+  input:focus,textarea:focus{border-color:var(--link)}
+  textarea{min-height:7.5rem;resize:vertical}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border:0;cursor:pointer;
+    background:var(--ink);color:var(--bg-deep);font:inherit;font-weight:600;font-size:.98rem;
+    padding:.8rem 1.7rem;border-radius:999px;text-decoration:none}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn.small{padding:.5rem 1.1rem;font-size:.9rem}
+  .row{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center}
+  .err{color:#ff9f9f;min-height:1.3em;margin:.7rem 0 0;font-size:.94rem}
+  .ok{color:var(--mint);min-height:1.3em;margin:.7rem 0 0;font-size:.94rem}
+  .tabs{display:flex;gap:.5rem;margin-bottom:1.2rem}
+  .tabs button{border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;
+    padding:.55rem 1.3rem;border-radius:999px;cursor:pointer}
+  .tabs button.on{background:var(--ink);color:var(--bg-deep);font-weight:600}
+  .auth{max-width:30rem;margin:3vh auto 0}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.4rem}
+  .stat{background:rgba(245,245,247,.055);border:1px solid var(--line);border-radius:20px;padding:1.25rem 1.4rem}
+  .stat .n{font-size:1.9rem;font-weight:650;letter-spacing:-.02em}
+  .stat .t{color:var(--muted);font-size:.88rem;margin-top:.15rem}
+  .bar{height:8px;border-radius:99px;background:rgba(245,245,247,.14);overflow:hidden;margin-top:.7rem}
+  .bar i{display:block;height:100%;background:var(--mint);border-radius:99px}
+  .channels{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+  .channel{border:1px solid var(--line);border-radius:18px;padding:1.2rem}
+  .channel h3{margin:0 0 .3rem;font-size:1.05rem}
+  .channel p{color:var(--muted);font-size:.92rem;line-height:1.5;margin:0 0 .9rem}
+  .badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.2rem .6rem;border-radius:99px;
+    background:rgba(48,209,88,.16);color:var(--mint);vertical-align:middle;margin-left:.4rem}
+  .badge.soon{background:rgba(126,200,255,.16);color:var(--link)}
+  .switch{position:relative;width:48px;height:28px;flex:none}
+  .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer}
+  .switch i{position:absolute;inset:0;border-radius:99px;background:rgba(245,245,247,.22);transition:.2s;pointer-events:none}
+  .switch i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+  .switch input:checked + i{background:var(--mint)}
+  .switch input:checked + i::after{left:23px}
+  code.snippet{display:block;background:rgba(10,8,45,.65);border:1px solid var(--line);border-radius:14px;
+    padding:1rem 1.1rem;font-size:.86rem;line-height:1.6;overflow-x:auto;white-space:pre;color:#cfe8ff;margin:.8rem 0}
+  .doc{display:flex;align-items:center;gap:1rem;padding:.85rem 0;border-bottom:1px solid rgba(20,16,82,.1)}
+  .doc:last-child{border-bottom:0}
+  .doc .grow{flex:1;min-width:0}
+  .doc b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .doc span{color:rgba(20,16,82,.6);font-size:.86rem}
+  .drop{border:1.5px dashed rgba(20,16,82,.3);border-radius:18px;padding:1.6rem;text-align:center;cursor:pointer;color:rgba(20,16,82,.75)}
+  .drop.dragging{border-color:var(--bg);background:rgba(27,22,104,.06)}
+  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
+  .plan{border:1px solid var(--line);border-radius:20px;padding:1.5rem}
+  .plan h3{margin:0;font-size:1.05rem;color:var(--muted);font-weight:550}
+  .plan .price{font-size:2.1rem;font-weight:680;letter-spacing:-.02em;margin:.4rem 0 .1rem}
+  .plan .per{color:var(--faint);font-size:.9rem}
+  .plan ul{color:var(--muted);line-height:1.9;padding-left:1.1rem;margin:1rem 0 1.3rem;font-size:.95rem}
+  .chatlog{display:flex;flex-direction:column;gap:.6rem;margin:1rem 0;max-height:22rem;overflow-y:auto}
+  .msg{max-width:85%;padding:.7rem 1rem;border-radius:16px;line-height:1.5;white-space:pre-wrap}
+  .msg.me{align-self:flex-end;background:var(--ink);color:var(--bg-deep);border-bottom-right-radius:6px}
+  .msg.ai{align-self:flex-start;background:rgba(245,245,247,.09);border-bottom-left-radius:6px}
+  footer{color:var(--faint);font-size:.88rem;text-align:center;padding:2rem 1rem 3rem}
+  @media (max-width:640px){ .who{display:none} main{padding-top:1.6rem} }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">DocuChat <span>AI</span></a>
+  <div class="spacer"></div>
+  <span class="who" id="who"></span>
+  <button class="btn ghost small" id="logout" type="button" hidden>Log out</button>
+</header>
+
+<main>
+  <!-- Auth -->
+  <section id="auth" class="auth" hidden>
+    <h1>Your business,<br />answering itself.</h1>
+    <p class="sub">Add your prices, timings, and services once. Your chatbot answers customers on your website, WhatsApp, or Instagram — in clear English, day and night.</p>
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button type="button" id="tab-signup" class="on">Create account</button>
+        <button type="button" id="tab-login">Log in</button>
+      </div>
+      <form id="auth-form">
+        <div id="signup-fields">
+          <label for="f-name">Your name</label>
+          <input id="f-name" type="text" autocomplete="name" placeholder="e.g. Rahul Sharma" />
+          <label for="f-business">Business name</label>
+          <input id="f-business" type="text" placeholder="e.g. Sharma Dental Clinic" />
+        </div>
+        <label for="f-email">Email</label>
+        <input id="f-email" type="email" autocomplete="email" required placeholder="you@example.com" />
+        <label for="f-password">Password</label>
+        <input id="f-password" type="password" autocomplete="current-password" required placeholder="At least 8 characters" />
+        <p class="err" id="auth-err"></p>
+        <button class="btn" id="auth-submit" type="submit" style="width:100%">Create my chatbot — free trial</button>
+      </form>
+      <div id="google-wrap" hidden>
+        <p style="text-align:center;color:var(--faint);margin:1.1rem 0 .7rem">or</p>
+        <a class="btn ghost" href="/api/auth/google" style="width:100%">Continue with Google</a>
+      </div>
+      <p class="sub" style="margin:1.1rem 0 0;font-size:.9rem">Free trial includes 50 questions. No card needed.</p>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="dash" hidden>
+    <h1 id="dash-title">Dashboard</h1>
+    <p class="sub" id="dash-sub"></p>
+
+    <div class="stats">
+      <div class="stat"><div class="n" id="st-plan">—</div><div class="t">Current plan</div></div>
+      <div class="stat"><div class="n" id="st-left">—</div><div class="t">Questions left</div>
+        <div class="bar"><i id="st-bar" style="width:0%"></i></div></div>
+      <div class="stat"><div class="n" id="st-used">—</div><div class="t">Questions answered</div></div>
+      <div class="stat"><div class="n" id="st-docs">—</div><div class="t">Documents added</div></div>
+    </div>
+
+    <div class="card cream">
+      <h2>1 · Add your business data</h2>
+      <p class="sub">Price list, timings, services, address — whatever customers ask. Upload a file or paste text. Your chatbot answers only from this data.</p>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload files">
+        <b>Drop files here, or tap to choose</b><br />
+        <span style="font-size:.9rem">PDF, Excel, CSV, Word, or text file · up to 10 MB each</span>
+      </div>
+      <input type="file" id="file-input" hidden multiple accept=".pdf,.xlsx,.xls,.csv,.docx,.txt,.md" />
+      <label for="paste-title">Or paste text — title</label>
+      <input id="paste-title" type="text" placeholder="e.g. Price list and timings" />
+      <label for="paste-text">Text</label>
+      <textarea id="paste-text" placeholder="Laser treatment: ₹2,999 per session.&#10;Open Monday to Saturday, 10 AM to 8 PM."></textarea>
+      <p class="err" id="data-err" style="color:#c0392b"></p>
+      <p class="ok" id="data-ok" style="color:#1e7d32"></p>
+      <button class="btn" id="paste-add" type="button">Add this data</button>
+      <div id="doc-list" style="margin-top:1.2rem"></div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Choose where your chatbot works</h2>
+      <p class="sub">Pick one, two, or all three. It is included in your plan — no extra charge per channel.</p>
+      <div class="channels">
+        <div class="channel">
+          <h3>Website <span class="badge">Live</span></h3>
+          <p>A chat button in the corner of your website. Add one small code, done.</p>
+          <label class="switch"><input type="checkbox" id="ch-website" /><i></i></label>
+        </div>
+        <div class="channel">
+          <h3>WhatsApp <span class="badge soon">Coming soon</span></h3>
+          <p>Customers message your WhatsApp number and get instant answers. Switch it on and we will connect it for you when it launches.</p>
+          <label class="switch"><input type="checkbox" id="ch-whatsapp" /><i></i></label>
+        </div>
+        <div class="channel">
+          <h3>Instagram <span class="badge soon">Coming soon</span></h3>
+          <p>Instant answers in your Instagram DMs. Switch it on and we will connect it for you when it launches.</p>
+          <label class="switch"><input type="checkbox" id="ch-instagram" /><i></i></label>
+        </div>
+      </div>
+      <p class="ok" id="ch-ok"></p>
+    </div>
+
+    <div class="card">
+      <h2>3 · Put it on your website</h2>
+      <p class="sub">Copy this one line and paste it on your website, just before <b>&lt;/body&gt;</b>. The chat button appears in the corner.</p>
+      <code class="snippet" id="snippet"></code>
+      <div class="row">
+        <button class="btn" id="copy-code" type="button">Copy code</button>
+        <button class="btn ghost" id="preview-widget" type="button">Preview chat button here</button>
+      </div>
+      <p class="ok" id="copy-ok"></p>
+    </div>
+
+    <div class="card">
+      <h2>Test your chatbot</h2>
+      <p class="sub">Ask like a customer would. Test questions count from your packet, same as real ones.</p>
+      <div class="chatlog" id="chatlog"></div>
+      <form id="chat-form" class="row">
+        <input id="chat-input" type="text" placeholder="e.g. What is the price of laser treatment?" autocomplete="off" style="flex:1;min-width:200px" />
+        <button class="btn" type="submit" id="chat-send">Ask</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Plans</h2>
+      <p class="sub" id="plan-note">One simple monthly price. Website, WhatsApp, and Instagram included — you choose where it works.</p>
+      <div class="plans" id="plans"></div>
+      <p class="err" id="pay-err"></p>
+      <p class="ok" id="pay-ok"></p>
+    </div>
+  </section>
+</main>
+<footer>Add your data. Your customers get answers. · <a href="/">DocuChat AI home</a></footer>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var config = null, me = null, docs = [], mode = "signup";
+
+  function api(path, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+    return fetch(path, opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+        return data;
+      });
+    });
+  }
+  var inr = function (paise) { return "₹" + (paise / 100).toLocaleString("en-IN"); };
+
+  /* ---------- auth ---------- */
+  function setMode(m) {
+    mode = m;
+    $("tab-signup").classList.toggle("on", m === "signup");
+    $("tab-login").classList.toggle("on", m === "login");
+    $("signup-fields").hidden = m !== "signup";
+    $("auth-submit").textContent = m === "signup" ? "Create my chatbot — free trial" : "Log in";
+    $("auth-err").textContent = "";
+  }
+  $("tab-signup").addEventListener("click", function () { setMode("signup"); });
+  $("tab-login").addEventListener("click", function () { setMode("login"); });
+  $("auth-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var btn = $("auth-submit");
+    btn.disabled = true;
+    var payload = { email: $("f-email").value.trim(), password: $("f-password").value };
+    if (mode === "signup") {
+      payload.name = $("f-name").value.trim();
+      payload.businessName = $("f-business").value.trim();
+    }
+    api("/api/auth/" + mode, { method: "POST", body: JSON.stringify(payload) })
+      .then(function (data) { me = data; showDash(); })
+      .catch(function (e) { $("auth-err").textContent = e.message; })
+      .finally(function () { btn.disabled = false; });
+  });
+  $("logout").addEventListener("click", function () {
+    api("/api/auth/logout", { method: "POST", body: "{}" }).finally(function () { location.reload(); });
+  });
+
+  /* ---------- dashboard ---------- */
+  function showDash() {
+    $("auth").hidden = true;
+    $("dash").hidden = false;
+    $("logout").hidden = false;
+    $("who").textContent = me.user.email;
+    renderBusiness();
+    loadDocs();
+    renderPlans();
+  }
+  function renderBusiness() {
+    var b = me.business;
+    $("dash-title").textContent = b.name;
+    $("dash-sub").textContent = b.plan === "trial"
+      ? "You are on the free trial. Add your data, test the chatbot, then choose a plan to go live for customers."
+      : "Your chatbot is live. Add or update data anytime — answers update instantly.";
+    var planName = b.plan === "trial" ? "Free trial" : (config.plans[b.plan] ? config.plans[b.plan].name : b.plan);
+    $("st-plan").textContent = planName;
+    $("st-left").textContent = b.questionsLeft.toLocaleString("en-IN");
+    $("st-used").textContent = b.questionsUsed.toLocaleString("en-IN") + " / " + b.questionsLimit.toLocaleString("en-IN");
+    $("st-bar").style.width = (b.questionsLimit ? Math.round(100 * b.questionsLeft / b.questionsLimit) : 0) + "%";
+    $("ch-website").checked = !!b.channels.website;
+    $("ch-whatsapp").checked = !!b.channels.whatsapp;
+    $("ch-instagram").checked = !!b.channels.instagram;
+    $("snippet").textContent =
+      '<script src="' + location.origin + '/widget.js" data-key="' + b.publicKey + '" async><\/script>';
+    if (!b.setupPaid) {
+      $("plan-note").textContent =
+        "One simple monthly price. A one-time setup fee of " + inr(config.setupFeePaise) +
+        " is added with your first plan. Website, WhatsApp, and Instagram included.";
+    }
+  }
+  ["website", "whatsapp", "instagram"].forEach(function (k) {
+    $("ch-" + k).addEventListener("change", function () {
+      var channels = {
+        website: $("ch-website").checked,
+        whatsapp: $("ch-whatsapp").checked,
+        instagram: $("ch-instagram").checked,
+      };
+      api("/api/business", { method: "PATCH", body: JSON.stringify({ channels: channels }) })
+        .then(function (data) {
+          me.business = data.business;
+          $("ch-ok").textContent = k === "website"
+            ? "Saved."
+            : "Saved. We will connect " + k + " for you when it launches.";
+        })
+        .catch(function (e) { $("ch-ok").textContent = e.message; });
+    });
+  });
+  $("copy-code").addEventListener("click", function () {
+    var text = $("snippet").textContent;
+    function done() { $("copy-ok").textContent = "Copied. Paste it on your website before </body>."; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { fallback(); });
+    } else fallback();
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { $("copy-ok").textContent = "Copy the code above manually."; }
+      ta.remove();
+    }
+  });
+  $("preview-widget").addEventListener("click", function () {
+    if (window.__docuchatWidget) { $("copy-ok").textContent = "The chat button is at the bottom-right of this page."; return; }
+    var s = document.createElement("script");
+    s.src = "/widget.js";
+    s.setAttribute("data-key", me.business.publicKey);
+    document.body.appendChild(s);
+    $("copy-ok").textContent = "Look at the bottom-right corner — that is what your customers will see.";
+  });
+
+  /* ---------- data ---------- */
+  function chunkSegments(segments) {
+    var chunks = [];
+    segments.forEach(function (seg) {
+      var paragraphs = String(seg.text || "").split(/\n\s*\n/)
+        .map(function (p) { return p.replace(/\s+/g, " ").trim(); }).filter(Boolean);
+      var current = "";
+      function flush() {
+        if (current.trim()) chunks.push({ text: current.trim(), page: seg.page || null });
+        current = "";
+      }
+      paragraphs.forEach(function (para) {
+        var pieces = [];
+        if (para.length <= 800) pieces = [para];
+        else {
+          var sentences = para.match(/[^.!?।]+[.!?।]+["')\]]*\s*|[^.!?।]+$/g) || [para];
+          var buf = "";
+          sentences.forEach(function (s) {
+            if (buf && (buf + s).length > 700) { pieces.push(buf.trim()); buf = s; }
+            else buf += s;
+            while (buf.length > 800) { pieces.push(buf.slice(0, 800).trim()); buf = buf.slice(800); }
+          });
+          if (buf.trim()) pieces.push(buf.trim());
+        }
+        pieces.forEach(function (piece) {
+          if (!current) { current = piece; return; }
+          if (current.length >= 350 || current.length + piece.length + 2 > 800) { flush(); current = piece; }
+          else current += "\n\n" + piece;
+        });
+      });
+      flush();
+    });
+    return chunks;
+  }
+  function saveDocs() {
+    return api("/api/business/documents", { method: "PUT", body: JSON.stringify({ docs: docs }) });
+  }
+  function renderDocs() {
+    $("st-docs").textContent = docs.length;
+    var list = $("doc-list");
+    list.innerHTML = "";
+    if (!docs.length) {
+      list.innerHTML = '<p style="color:rgba(20,16,82,.6)">No data yet. Add your price list and timings above.</p>';
+      return;
+    }
+    docs.forEach(function (doc, i) {
+      var row = document.createElement("div");
+      row.className = "doc";
+      var grow = document.createElement("div");
+      grow.className = "grow";
+      var b = document.createElement("b"); b.textContent = doc.name;
+      var span = document.createElement("span");
+      span.textContent = doc.chunks.length + " sections · added " + new Date(doc.addedAt).toLocaleDateString("en-IN");
+      grow.appendChild(b); grow.appendChild(span);
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "btn ghost small"; del.textContent = "Remove";
+      del.style.color = "#c0392b"; del.style.borderColor = "rgba(192,57,43,.4)";
+      del.addEventListener("click", function () {
+        if (!confirm('Remove "' + doc.name + '"? The chatbot will stop using it.')) return;
+        docs.splice(i, 1);
+        saveDocs().then(renderDocs).catch(function (e) { $("data-err").textContent = e.message; });
+      });
+      row.appendChild(grow); row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+  function loadDocs() {
+    api("/api/business/documents").then(function (data) {
+      docs = data.docs || [];
+      renderDocs();
+    }).catch(function () { renderDocs(); });
+  }
+  function addDocument(name, segments) {
+    var chunks = chunkSegments(segments);
+    if (!chunks.length) { $("data-err").textContent = "No readable text was found in “" + name + "”."; return false; }
+    docs.push({ id: "d" + Date.now() + Math.random().toString(36).slice(2, 7), name: name, demo: false, addedAt: new Date().toISOString(), chunks: chunks });
+    $("data-err").textContent = "";
+    saveDocs().then(function () {
+      renderDocs();
+      $("data-ok").textContent = "“" + name + "” added. Your chatbot can answer from it now.";
+    }).catch(function (e) { $("data-err").textContent = e.message; });
+    return true;
+  }
+  $("paste-add").addEventListener("click", function () {
+    var text = $("paste-text").value.trim();
+    if (!text) { $("data-err").textContent = "Please paste some text first."; return; }
+    if (addDocument($("paste-title").value.trim() || "Business information", [{ text: text, page: null }])) {
+      $("paste-title").value = ""; $("paste-text").value = "";
+    }
+  });
+
+  var drop = $("drop"), fileInput = $("file-input");
+  drop.addEventListener("click", function () { fileInput.click(); });
+  drop.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fileInput.click(); } });
+  ["dragenter", "dragover"].forEach(function (n) { drop.addEventListener(n, function (ev) { ev.preventDefault(); drop.classList.add("dragging"); }); });
+  ["dragleave", "drop"].forEach(function (n) { drop.addEventListener(n, function (ev) { ev.preventDefault(); drop.classList.remove("dragging"); }); });
+  drop.addEventListener("drop", function (ev) { handleFiles(ev.dataTransfer.files); });
+  fileInput.addEventListener("change", function () { handleFiles(fileInput.files); fileInput.value = ""; });
+
+  function handleFiles(fileList) {
+    Array.prototype.forEach.call(fileList || [], function (file) {
+      if (file.size > 10 * 1024 * 1024) { $("data-err").textContent = "“" + file.name + "” is larger than 10 MB, so it was not added."; return; }
+      var lower = file.name.toLowerCase();
+      if (lower.endsWith(".pdf")) readPdf(file);
+      else if (lower.endsWith(".xlsx") || lower.endsWith(".xls") || lower.endsWith(".csv")) readSpreadsheet(file);
+      else if (lower.endsWith(".docx")) readDocx(file);
+      else if (lower.endsWith(".txt") || lower.endsWith(".md")) {
+        file.text().then(function (text) { addDocument(file.name, [{ text: text, page: null }]); })
+          .catch(function () { $("data-err").textContent = "Could not read “" + file.name + "”."; });
+      } else $("data-err").textContent = "“" + file.name + "” is not supported. Please add a PDF, Excel, CSV, Word, or text file.";
+    });
+  }
+  function readSpreadsheet(file) {
+    if (!window.XLSX) { $("data-err").textContent = "The spreadsheet reader did not load — check your connection and refresh."; return; }
+    file.arrayBuffer().then(function (buf) {
+      var wb = window.XLSX.read(buf, { type: "array" });
+      var segments = wb.SheetNames.map(function (sheetName) {
+        var rows = window.XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "" });
+        var lines = rows.map(function (row) {
+          return row.map(function (c) { return String(c).trim(); }).filter(Boolean).join(" | ");
+        }).filter(Boolean);
+        return { text: sheetName + "\n" + lines.join("\n"), page: null };
+      }).filter(function (seg) { return seg.text.trim().length > 0; });
+      if (!segments.length) { $("data-err").textContent = "No readable data was found in this file."; return; }
+      addDocument(file.name, segments);
+    }).catch(function () { $("data-err").textContent = "Could not open “" + file.name + "” — the file may be damaged."; });
+  }
+  function readDocx(file) {
+    if (!window.mammoth) { $("data-err").textContent = "The Word reader did not load — check your connection and refresh."; return; }
+    file.arrayBuffer().then(function (buf) { return window.mammoth.extractRawText({ arrayBuffer: buf }); })
+      .then(function (result) {
+        if (!result.value || !result.value.trim()) { $("data-err").textContent = "No text was found in this Word file."; return; }
+        addDocument(file.name, [{ text: result.value, page: null }]);
+      }).catch(function () { $("data-err").textContent = "Could not open “" + file.name + "”."; });
+  }
+  function readPdf(file) {
+    if (!window.pdfjsLib) { $("data-err").textContent = "The PDF reader did not load — check your connection and refresh, or paste the text instead."; return; }
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    file.arrayBuffer().then(function (buf) { return window.pdfjsLib.getDocument({ data: buf }).promise; })
+      .then(function (pdf) {
+        var segments = [], chain = Promise.resolve();
+        for (var p = 1; p <= pdf.numPages; p++) {
+          (function (pageNum) {
+            chain = chain.then(function () {
+              return pdf.getPage(pageNum).then(function (page) { return page.getTextContent(); })
+                .then(function (tc) {
+                  var text = tc.items.map(function (item) { return item.str; }).join(" ");
+                  if (text.trim()) segments.push({ text: text, page: pageNum });
+                });
+            });
+          })(p);
+        }
+        return chain.then(function () {
+          if (!segments.length) { $("data-err").textContent = "No readable text was found in this PDF."; return; }
+          addDocument(file.name, segments);
+        });
+      }).catch(function () { $("data-err").textContent = "Could not open “" + file.name + "” — the file may be damaged."; });
+  }
+
+  /* ---------- test chat ---------- */
+  function addMsg(text, who) {
+    var div = document.createElement("div");
+    div.className = "msg " + who;
+    div.textContent = text;
+    $("chatlog").appendChild(div);
+    $("chatlog").scrollTop = $("chatlog").scrollHeight;
+    return div;
+  }
+  $("chat-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var q = $("chat-input").value.trim();
+    if (!q) return;
+    $("chat-input").value = "";
+    addMsg(q, "me");
+    var waiting = addMsg("…", "ai");
+    $("chat-send").disabled = true;
+    api("/api/business/ask", { method: "POST", body: JSON.stringify({ question: q }) })
+      .then(function (data) {
+        waiting.textContent = data.answer;
+        if (typeof data.questionsLeft === "number") {
+          me.business.questionsLeft = data.questionsLeft;
+          me.business.questionsUsed = me.business.questionsLimit - data.questionsLeft;
+          renderBusiness();
+        }
+      })
+      .catch(function (e) { waiting.textContent = e.message; })
+      .finally(function () { $("chat-send").disabled = false; });
+  });
+
+  /* ---------- plans & payment ---------- */
+  function renderPlans() {
+    var wrap = $("plans");
+    wrap.innerHTML = "";
+    Object.keys(config.plans).forEach(function (key) {
+      var plan = config.plans[key];
+      var card = document.createElement("div");
+      card.className = "plan";
+      var current = me.business.plan === key;
+      card.innerHTML =
+        "<h3>" + plan.name + (current ? ' <span class="badge">Current</span>' : "") + "</h3>" +
+        '<div class="price">' + inr(plan.amountPaise) + '</div><div class="per">per month</div>' +
+        "<ul><li>" + plan.questions.toLocaleString("en-IN") + " questions / month</li>" +
+        "<li>Website, WhatsApp &amp; Instagram</li><li>Unlimited data updates</li></ul>";
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "btn"; btn.style.width = "100%";
+      btn.textContent = current ? "Renew " + plan.name : "Choose " + plan.name;
+      btn.addEventListener("click", function () { buy(key, btn); });
+      card.appendChild(btn);
+      wrap.appendChild(card);
+    });
+  }
+  function loadRazorpay() {
+    return new Promise(function (resolve, reject) {
+      if (window.Razorpay) return resolve();
+      var s = document.createElement("script");
+      s.src = "https://checkout.razorpay.com/v1/checkout.js";
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error("Payment page could not load. Check your connection.")); };
+      document.body.appendChild(s);
+    });
+  }
+  function buy(planKey, btn) {
+    $("pay-err").textContent = ""; $("pay-ok").textContent = "";
+    btn.disabled = true;
+    api("/api/billing/order", { method: "POST", body: JSON.stringify({ plan: planKey }) })
+      .then(function (order) {
+        return loadRazorpay().then(function () {
+          var rzp = new Razorpay({
+            key: order.keyId,
+            amount: order.amount,
+            currency: "INR",
+            name: "DocuChat AI",
+            description: config.plans[planKey].name + " plan" + (order.setupDue ? " + one-time setup" : ""),
+            order_id: order.orderId,
+            prefill: { email: me.user.email, name: me.user.name || "" },
+            theme: { color: "#1b1668" },
+            handler: function (resp) {
+              api("/api/billing/verify", { method: "POST", body: JSON.stringify(resp) })
+                .then(function (data) {
+                  me.business = data.business;
+                  renderBusiness(); renderPlans();
+                  $("pay-ok").textContent = "Payment done. Your " + config.plans[planKey].name +
+                    " plan is active with " + me.business.questionsLeft.toLocaleString("en-IN") + " questions.";
+                })
+                .catch(function (e) { $("pay-err").textContent = e.message; })
+                .finally(function () { btn.disabled = false; });
+            },
+            modal: { ondismiss: function () { btn.disabled = false; } },
+          });
+          rzp.open();
+        });
+      })
+      .catch(function (e) { $("pay-err").textContent = e.message; btn.disabled = false; });
+  }
+
+  /* ---------- boot ---------- */
+  api("/api/config").then(function (cfg) {
+    config = cfg;
+    if (cfg.googleLogin) $("google-wrap").hidden = false;
+    return api("/api/auth/me");
+  }).then(function (data) {
+    if (data.user) { me = data; showDash(); }
+    else $("auth").hidden = false;
+  }).catch(function () { $("auth").hidden = false; });
+})();
+</script>
+</body>
+</html>

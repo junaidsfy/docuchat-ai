@@ -20,3 +20,25 @@ Laptop par (JUNAIDPC), project folder mein:
 GitHub: github.com/new par public repo `docuchat-ai` banao, phir:
 `git remote add origin https://github.com/junaidsfy/docuchat-ai.git`
 `git push -u origin main`
+
+## SaaS Phase 1 preview deploy
+
+Branch `saas-phase1` par kaam hua hai, live demo (main) untouched hai.
+Preview ke liye laptop se:
+
+```
+git fetch origin
+git checkout saas-phase1
+npx wrangler pages deploy public --project-name=docuchat-ai-junaid --branch=saas-phase1
+```
+
+Preview URL: https://saas-phase1.docuchat-ai-junaid.pages.dev
+Dashboard: /app.html — signup karke data daalo, widget test karo.
+
+Preview secrets (alag se lagane padenge, production wale preview mein nahi aate):
+`npx wrangler pages secret put GEMINI_API_KEY --project-name=docuchat-ai-junaid --env preview`
+Isi tarah RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET (pehle TEST keys) aur
+GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET.
+Secret lagane ke baad ek baar phir deploy karo.
+D1 tables backend khud bana leta hai (ensureTables), migration file
+`migrations/0002_saas.sql` record ke liye hai.
