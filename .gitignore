@@ -4,3 +4,8 @@
 *.secret
 node_modules/
 .wrangler/
+shot-*.png
+.edge*/
+*.log
+*.log.err
+dom-*.txt*

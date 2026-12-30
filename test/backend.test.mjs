@@ -1,28 +1,20 @@
-// Local test: fake D1 (in-memory) + fake Gemini fetch.
+// Local test: real SQLite behind a D1-shaped adapter + fake Gemini fetch.
+import { DatabaseSync } from "node:sqlite";
 import { onRequest } from "../functions/api/[[path]].js";
 
-const tables = { documents: [], chunks: [] };
+const sqlite = new DatabaseSync(":memory:");
 function stmt(sql) {
   return {
     sql, args: [],
     bind(...a) { this.args = a; return this; },
-    async all() {
-      if (sql.startsWith("SELECT * FROM documents")) return { results: tables.documents };
-      if (sql.startsWith("SELECT text")) return { results: tables.chunks.filter(c => c.doc_id === this.args[0]).sort((a,b)=>a.idx-b.idx) };
-      return { results: [] };
-    },
+    async first() { return sqlite.prepare(sql).get(...this.args) || null; },
+    async all() { return { results: sqlite.prepare(sql).all(...this.args) }; },
+    async run() { const r = sqlite.prepare(sql).run(...this.args); return { meta: { changes: Number(r.changes) } }; },
   };
 }
 const DB = {
   prepare: stmt,
-  async batch(stmts) {
-    for (const s of stmts) {
-      if (s.sql.startsWith("DELETE FROM chunks")) tables.chunks = [];
-      else if (s.sql.startsWith("DELETE FROM documents")) tables.documents = [];
-      else if (s.sql.startsWith("INSERT INTO documents")) tables.documents.push({ id: s.args[0], name: s.args[1], demo: s.args[2], added_at: s.args[3] });
-      else if (s.sql.startsWith("INSERT INTO chunks")) tables.chunks.push({ doc_id: s.args[0], idx: s.args[1], text: s.args[2], page: s.args[3] });
-    }
-  },
+  async batch(stmts) { for (const s of stmts) await s.run(); },
 };
 let geminiPrompt = "";
 globalThis.fetch = async (url, opts) => {
@@ -36,21 +28,36 @@ globalThis.fetch = async (url, opts) => {
   return { ok: true, json: async () => ({}) };
 };
 const env = { DB, GEMINI_API_KEY: "test-key-not-real" };
-const req = (path, method = "GET", body) => ({ request: new Request("https://x" + path, { method, body: body ? JSON.stringify(body) : undefined, headers: { "Content-Type": "application/json" } }), env });
+const req = (path, method = "GET", body, cookie) => ({
+  request: new Request("https://x" + path, {
+    method,
+    body: body ? JSON.stringify(body) : undefined,
+    headers: { "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) },
+  }),
+  env,
+});
 
-let r = await (await onRequest(req("/api/status"))).json();
-console.log("status live:", r.live === true ? "PASS" : "FAIL", r);
+let failed = 0;
+const check = (name, cond, extra = "") => { console.log(name + ":", cond ? "PASS" : "FAIL", cond ? "" : extra); if (!cond) failed++; };
 
-r = await (await onRequest(req("/api/documents", "PUT", { docs: [{ id: "d1", name: "Clinic", demo: false, addedAt: "2026-12-30", chunks: [{ text: "Laser treatment costs Rs 2,999 per session.", page: null }, { text: "Clinic timings are 10 AM to 8 PM.", page: null }] }] }))).json();
-console.log("put docs:", r.ok ? "PASS" : "FAIL", r);
+let res = await onRequest(req("/api/status"));
+let r = await res.json();
+check("status live", r.live === true, JSON.stringify(r));
+
+// demo data badalne ke liye login zaroori hai
+res = await onRequest(req("/api/auth/signup", "POST", { email: "owner@example.com", password: "password123", businessName: "Clinic" }));
+const cookie = (res.headers.get("set-cookie") || "").split(";")[0];
+r = await (await onRequest(req("/api/documents", "PUT", { docs: [{ id: "d1", name: "Clinic", demo: false, addedAt: "2026-12-30", chunks: [{ text: "Laser treatment costs Rs 2,999 per session.", page: null }, { text: "Clinic timings are 10 AM to 8 PM.", page: null }] }] }, cookie))).json();
+check("put docs", r.ok === true, JSON.stringify(r));
 
 r = await (await onRequest(req("/api/documents"))).json();
-console.log("get docs after save:", r.docs?.[0]?.chunks?.length === 2 ? "PASS" : "FAIL");
+check("get docs after save", r.docs?.[0]?.chunks?.length === 2);
 
 r = await (await onRequest(req("/api/ask", "POST", { question: "Laser ka price kitna hai?" }))).json();
-console.log("ask price:", r.answer?.includes("2,999") ? "PASS" : "FAIL", r.answer);
-console.log("prompt has context:", geminiPrompt.includes("Laser treatment costs") ? "PASS" : "FAIL");
+check("ask price", !!r.answer?.includes("2,999"), r.answer);
+check("prompt has context", geminiPrompt.includes("Laser treatment costs"));
 
-r = await (await onRequest(req("/api/status"))).json();
 const noKey = await (await onRequest({ request: new Request("https://x/api/status"), env: { DB } })).json();
-console.log("status no key offline:", noKey.live === false ? "PASS" : "FAIL");
+check("status no key offline", noKey.live === false);
+
+process.exit(failed ? 1 : 0);

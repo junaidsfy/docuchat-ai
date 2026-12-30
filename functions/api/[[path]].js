@@ -17,6 +17,7 @@ const TOPUPS = {
 };
 const TRIAL_QUESTIONS = 50;
 const SESSION_DAYS = 30;
+const DUMMY_HASH = "100000:AAAAAAAAAAAAAAAAAAAAAA==:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 // Load protection: asal customer ko takleef nahi, spam/repeat/faltu rukta hai.
 const VISITOR_PER_MINUTE = 10; // ek visitor/IP, ek minute mein
 const CACHE_TTL_MS = 6 * 3600000; // repeat sawal ka jawab 6 ghante yaad
@@ -70,7 +71,10 @@ async function verifyPassword(password, stored) {
   return safeEqual(b64(bits), hashB64);
 }
 
+let tablesReady = null;
 async function ensureTables(db) {
+  if (tablesReady) return tablesReady;
+  tablesReady = (async () => {
   await db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, name TEXT, demo INTEGER, added_at TEXT, business_id TEXT)"),
     db.prepare("CREATE TABLE IF NOT EXISTS chunks (id INTEGER PRIMARY KEY AUTOINCREMENT, doc_id TEXT, idx INTEGER, text TEXT, page INTEGER)"),
@@ -94,6 +98,20 @@ async function ensureTables(db) {
   if (bcols.length && !bcols.some((c) => c.name === "contact_phone")) {
     await db.prepare("ALTER TABLE businesses ADD COLUMN contact_phone TEXT").run();
   }
+  // purane trial jinki expiry nahi lagi thi: signup se 7 din
+  await db.prepare(
+    "UPDATE businesses SET period_end = datetime(created_at, '+7 days') WHERE plan = 'trial' AND period_end IS NULL"
+  ).run().catch(() => {});
+  // purana kachra saaf: log/session/cache hamesha na badhein
+  const now = Date.now();
+  await db.batch([
+    db.prepare("DELETE FROM ask_log WHERE ts < ?").bind(now - 30 * 86400000),
+    db.prepare("DELETE FROM auth_attempts WHERE ts < ?").bind(now - 86400000),
+    db.prepare("DELETE FROM answer_cache WHERE created_at < ?").bind(now - CACHE_TTL_MS),
+    db.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(new Date(now).toISOString()),
+  ]).catch(() => {});
+  })();
+  return tablesReady;
 }
 
 async function getDocuments(db, businessId) {
@@ -113,6 +131,20 @@ async function getDocuments(db, businessId) {
   return out;
 }
 
+function validateDocs(docs) {
+  if (!Array.isArray(docs)) return "docs array required";
+  if (docs.length > 50) return "Too many documents (max 50).";
+  let totalChunks = 0, totalChars = 0;
+  for (const d of docs) {
+    if (!d || typeof d !== "object" || !Array.isArray(d.chunks)) return "Each document needs text sections.";
+    if (d.chunks.length > 2000) return "One document is too large.";
+    totalChunks += d.chunks.length;
+    for (const c of d.chunks) totalChars += String(c?.text || "").length;
+  }
+  if (totalChunks > 5000) return "Too much data (max 5,000 sections).";
+  if (totalChars > 2000000) return "Data is too large (max about 20 lakh characters).";
+  return null;
+}
 async function putDocuments(db, docs, businessId) {
   const old = (await db
     .prepare(businessId ? "SELECT id FROM documents WHERE business_id = ?" : "SELECT id FROM documents WHERE business_id IS NULL")
@@ -229,9 +261,10 @@ async function createBusiness(db, userId, name) {
   const count = await db.prepare("SELECT COUNT(*) AS n FROM businesses").first();
   const setupFree = (count?.n || 0) < 5;
   await db.prepare(
-    "INSERT INTO businesses (id, owner_id, name, public_key, plan, questions_limit, questions_used, period_end, channels, setup_paid, created_at) VALUES (?, ?, ?, ?, 'trial', ?, 0, NULL, ?, ?, ?)"
+    "INSERT INTO businesses (id, owner_id, name, public_key, plan, questions_limit, questions_used, period_end, channels, setup_paid, created_at) VALUES (?, ?, ?, ?, 'trial', ?, 0, ?, ?, ?, ?)"
   ).bind(id, userId, String(name || "My Business").slice(0, 120), "dc_" + randomHex(16),
-    TRIAL_QUESTIONS, JSON.stringify({ website: true, whatsapp: false, instagram: false }),
+    TRIAL_QUESTIONS, new Date(Date.now() + 7 * 86400000).toISOString(),
+    JSON.stringify({ website: true, whatsapp: false, instagram: false }),
     setupFree ? 1 : 0, new Date().toISOString()).run();
   return businessOf(db, userId);
 }
@@ -328,8 +361,8 @@ async function askGeminiQueued(env, question, context) {
 
 async function takeQuestion(db, business) {
   const res = await db.prepare(
-    "UPDATE businesses SET questions_used = questions_used + 1 WHERE id = ? AND questions_used < questions_limit"
-  ).bind(business.id).run();
+    "UPDATE businesses SET questions_used = questions_used + 1 WHERE id = ? AND questions_used < questions_limit AND (period_end IS NULL OR period_end > ?)"
+  ).bind(business.id, new Date().toISOString()).run();
   return (res?.meta?.changes || 0) > 0;
 }
 async function refundQuestion(db, businessId) {
@@ -395,9 +428,13 @@ async function answerForBusiness(env, db, business, question, opts = {}) {
   }
 
   if (!(await takeQuestion(db, business))) {
+    const fresh = await db.prepare("SELECT period_end FROM businesses WHERE id = ?").bind(business.id).first();
+    const expired = fresh?.period_end && fresh.period_end <= new Date().toISOString();
     return { status: 200, body: {
-      answer: withOwnerLine(business, "This month's question limit is over. Please ask the business to renew the plan."),
-      limitOver: true, ...ownerContact(business),
+      answer: withOwnerLine(business, expired
+        ? "This chatbot's plan has expired. Please ask the business to renew the plan."
+        : "This month's question limit is over. Please ask the business to renew the plan."),
+      limitOver: true, expired: !!expired, ...ownerContact(business),
     } };
   }
   try {
@@ -471,6 +508,7 @@ async function activatePlan(db, businessId, planKey) {
   ).bind(planKey, plan.questions, periodEnd, businessId).run();
 }
 
+let statusCache = null;
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -482,19 +520,32 @@ export async function onRequest(context) {
     if (method === "OPTIONS" && path.startsWith("/api/widget/")) {
       return new Response(null, { status: 204, headers: CORS });
     }
+    // CSRF: widget ke alawa har badlaav wali request sirf apni site se aaye
+    if (method !== "GET" && !path.startsWith("/api/widget/")) {
+      const origin = request.headers.get("Origin");
+      if (origin && origin !== url.origin) return json({ error: "forbidden" }, 403);
+      const len = Number(request.headers.get("Content-Length") || 0);
+      if (len > 8 * 1024 * 1024) return json({ error: "Request is too large." }, 413);
+    }
     await ensureTables(env.DB);
     const db = env.DB;
 
     if (path === "/api/status" && method === "GET") {
       if (!env.GEMINI_API_KEY) return json({ live: false, reason: "no-key" });
+      if (statusCache && Date.now() - statusCache.at < 60000) return json({ live: statusCache.live });
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}`,
         { headers: { "x-goog-api-key": env.GEMINI_API_KEY } });
+      statusCache = { live: res.ok, at: Date.now() };
       return json({ live: res.ok });
     }
     if (path === "/api/documents" && method === "GET") return json({ docs: await getDocuments(db, null) });
     if (path === "/api/documents" && method === "PUT") {
+      // demo data sirf login wala owner badle — bahar wala nahi
+      const demoUser = await currentUser(db, request);
+      if (!demoUser) return json({ error: "Please log in first." }, 401);
       const b = await body();
-      if (!Array.isArray(b.docs)) return json({ error: "docs array required" }, 400);
+      const bad = validateDocs(b.docs);
+      if (bad) return json({ error: bad }, 400);
       await putDocuments(db, b.docs, null);
       return json({ ok: true, docs: b.docs.length });
     }
@@ -502,10 +553,20 @@ export async function onRequest(context) {
       const question = String((await body()).question || "").trim().slice(0, 1000);
       if (!question) return json({ error: "question required" }, 400);
       if (!env.GEMINI_API_KEY) return json({ error: "AI is offline" }, 503);
+      // demo sawal par bhi rate limit — koi API quota na kha jaye
+      const visitor = await sha256Hex("demo:" + visitorIp(request));
+      const recent = await db.prepare(
+        "SELECT COUNT(*) AS n FROM ask_log WHERE business_id = 'demo' AND visitor = ? AND ts > ?"
+      ).bind(visitor, Date.now() - 60000).first();
+      if ((recent?.n || 0) >= VISITOR_PER_MINUTE) {
+        return json({ answer: "You are asking very fast. Please wait a minute, then ask again.", rateLimited: true });
+      }
       const docs = await getDocuments(db, null);
       const top = topChunks(question, docs);
       if (!top.length) return json({ answer: NOT_AVAILABLE });
-      return json({ answer: await askGemini(env, question, top.map((r) => r.text).join("\n\n---\n\n")) });
+      const answer = await askGeminiQueued(env, question, top.map((r) => r.text).join("\n\n---\n\n"));
+      await logAsk(db, "demo", visitor, "answered");
+      return json({ answer });
     }
 
     if (path === "/api/config" && method === "GET") {
@@ -522,8 +583,13 @@ export async function onRequest(context) {
       const b = await body();
       const email = String(b.email || "").trim().toLowerCase();
       const password = String(b.password || "");
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Please enter a valid email." }, 400);
-      if (password.length < 8) return json({ error: "Password must be at least 8 characters." }, 400);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) return json({ error: "Please enter a valid email." }, 400);
+      if (password.length < 8 || password.length > 200) return json({ error: "Password must be 8 to 200 characters." }, 400);
+      const ipKey = "signup-ip:" + visitorIp(request);
+      const signups = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email = ? AND ts > ?")
+        .bind(ipKey, Date.now() - 3600000).first();
+      if ((signups?.n || 0) >= 5) return json({ error: "Too many accounts from here. Please try again in an hour." }, 429);
+      await db.prepare("INSERT INTO auth_attempts (email, ts) VALUES (?, ?)").bind(ipKey, Date.now()).run();
       const existing = await db.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
       if (existing) return json({ error: "This email is already registered. Please log in." }, 409);
       const userId = uid();
@@ -540,8 +606,16 @@ export async function onRequest(context) {
       const since = Date.now() - 15 * 60000;
       const attempts = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email = ? AND ts > ?").bind(email, since).first();
       if ((attempts?.n || 0) >= 10) return json({ error: "Too many tries. Please wait 15 minutes." }, 429);
+      const ipKey = "login-ip:" + visitorIp(request);
+      const ipAttempts = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email = ? AND ts > ?").bind(ipKey, since).first();
+      if ((ipAttempts?.n || 0) >= 30) return json({ error: "Too many tries. Please wait 15 minutes." }, 429);
       const user = await db.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
-      if (!user || !(await verifyPassword(String(b.password || ""), user.password_hash))) {
+      const given = String(b.password || "").slice(0, 201);
+      const passwordOk = user
+        ? await verifyPassword(given, user.password_hash)
+        : await verifyPassword(given, DUMMY_HASH).then(() => false);
+      if (!user || given.length > 200 || !passwordOk) {
+        await db.prepare("INSERT INTO auth_attempts (email, ts) VALUES (?, ?)").bind(ipKey, Date.now()).run();
         await db.prepare("INSERT INTO auth_attempts (email, ts) VALUES (?, ?)").bind(email, Date.now()).run();
         return json({ error: "Email or password is wrong." }, 401);
       }
@@ -597,7 +671,8 @@ export async function onRequest(context) {
       const info = await infoRes.json();
       if (!info.email || info.email_verified === false) return json({ error: "Google email is not verified." }, 400);
       const email = String(info.email).toLowerCase();
-      let user = await db.prepare("SELECT * FROM users WHERE google_sub = ? OR email = ?").bind(info.sub, email).first();
+      let user = await db.prepare("SELECT * FROM users WHERE google_sub = ?").bind(info.sub).first();
+      if (!user) user = await db.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
       if (!user) {
         const userId = uid();
         await db.prepare("INSERT INTO users (id, email, name, password_hash, google_sub, created_at) VALUES (?, ?, ?, NULL, ?, ?)")
@@ -605,10 +680,16 @@ export async function onRequest(context) {
         await createBusiness(db, userId, info.name ? `${info.name}'s Business` : "My Business");
         user = { id: userId };
       } else if (!user.google_sub) {
-        await db.prepare("UPDATE users SET google_sub = ? WHERE id = ?").bind(info.sub, user.id).run();
+        // pehle se password wala account Google se jud raha hai: purana
+        // password aur purane session bekaar kar do (pre-hijack rok)
+        await db.prepare("UPDATE users SET google_sub = ?, password_hash = NULL WHERE id = ?").bind(info.sub, user.id).run();
+        await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id).run();
       }
       const token = await createSession(db, user.id);
-      return new Response(null, { status: 302, headers: { Location: "/app.html", "Set-Cookie": sessionCookie(token) } });
+      const headers = new Headers({ Location: "/app.html" });
+      headers.append("Set-Cookie", sessionCookie(token));
+      headers.append("Set-Cookie", "dc_oauth_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
+      return new Response(null, { status: 302, headers });
     }
 
     if (path === "/api/widget/info" && method === "GET") {
@@ -656,7 +737,8 @@ export async function onRequest(context) {
     }
     if (path === "/api/business/documents" && method === "PUT") {
       const b = await body();
-      if (!Array.isArray(b.docs)) return json({ error: "docs array required" }, 400);
+      const bad = validateDocs(b.docs);
+      if (bad) return json({ error: bad }, 400);
       await putDocuments(db, b.docs, business.id);
       return json({ ok: true, docs: b.docs.length });
     }
@@ -674,6 +756,10 @@ export async function onRequest(context) {
       if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) {
         return json({ error: "Online payment is not switched on yet. Please contact us to activate your plan." }, 503);
       }
+      const recentOrders = await db.prepare(
+        "SELECT COUNT(*) AS n FROM payments WHERE business_id = ? AND created_at > ?"
+      ).bind(business.id, new Date(Date.now() - 3600000).toISOString()).first();
+      if ((recentOrders?.n || 0) >= 20) return json({ error: "Too many payment tries. Please wait an hour." }, 429);
       const setupDue = TOPUPS[planKey] || business.setup_paid ? 0 : SETUP_FEE_PAISE;
       const amount = plan.amountPaise + setupDue;
       const res = await fetch("https://api.razorpay.com/v1/orders", {
@@ -702,12 +788,21 @@ export async function onRequest(context) {
       const payment = await db.prepare("SELECT * FROM payments WHERE razorpay_order_id = ? AND business_id = ?")
         .bind(orderId, business.id).first();
       if (!payment) return json({ error: "Payment not found." }, 404);
-      if (payment.status !== "paid") {
-        await db.prepare("UPDATE payments SET status = 'paid', razorpay_payment_id = ? WHERE id = ?")
-          .bind(paymentId, payment.id).run();
+      const reused = await db.prepare(
+        "SELECT id FROM payments WHERE razorpay_payment_id = ? AND id != ? AND status = 'paid'"
+      ).bind(paymentId, payment.id).first();
+      if (reused) return json({ error: "This payment was already used." }, 400);
+      // atomic: ek saath do verify aayein to packet ek hi baar badhe
+      const marked = await db.prepare(
+        "UPDATE payments SET status = 'paid', razorpay_payment_id = ? WHERE id = ? AND status != 'paid'"
+      ).bind(paymentId, payment.id).run();
+      if ((marked?.meta?.changes || 0) > 0) {
         if (TOPUPS[payment.plan]) {
-          await db.prepare("UPDATE businesses SET questions_limit = questions_limit + ?, alerts_sent = NULL WHERE id = ?")
-            .bind(TOPUPS[payment.plan].questions, business.id).run();
+          const extendTo = new Date(Date.now() + 30 * 86400000).toISOString();
+          await db.prepare(
+            "UPDATE businesses SET questions_limit = questions_limit + ?, alerts_sent = NULL, " +
+            "period_end = CASE WHEN period_end IS NULL OR period_end < ? THEN ? ELSE period_end END WHERE id = ?"
+          ).bind(TOPUPS[payment.plan].questions, new Date().toISOString(), extendTo, business.id).run();
         } else {
           await activatePlan(db, business.id, payment.plan);
           await db.prepare("UPDATE businesses SET alerts_sent = NULL WHERE id = ?").bind(business.id).run();

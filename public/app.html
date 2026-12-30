@@ -340,7 +340,8 @@
   }
   function renderLowAlert(b) {
     var left = b.questionsLeft, limit = b.questionsLimit;
-    var level = left <= 0 ? "zero" : (left <= 100 || left <= Math.ceil(limit * 0.1)) ? "low" : null;
+    var threshold = limit <= 100 ? Math.ceil(limit * 0.1) : Math.max(100, Math.ceil(limit * 0.1));
+    var level = left <= 0 ? "zero" : (left <= threshold) ? "low" : null;
     var box = $("low-alert");
     if (!level) { box.hidden = true; return; }
     var dismissKey = "dc-alert-" + b.id + "-" + level + "-" + limit;
