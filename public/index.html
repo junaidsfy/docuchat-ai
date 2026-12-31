@@ -77,22 +77,46 @@ nav.main a:hover{color:var(--ink)}
   filter:blur(var(--b,0px)) drop-shadow(0 16px 20px rgba(16,12,66,.24));
   animation:folder-float var(--d,7s) ease-in-out var(--delay,0s) infinite alternate;
   will-change:transform}
-/* Folder se bahar nikalti safed document sheet */
+/* Folder se bahar nikalta asli kagaz jaisa page (code se bana, image nahi) */
 .hero-folders .sheet{position:absolute;left:var(--x);top:var(--y);
   width:calc(var(--s)*.72em);height:calc(var(--s)*.92em);opacity:var(--o,.95);
   background:
-    repeating-linear-gradient(180deg,transparent 0 18%,rgba(61,49,201,.42) 18% 21%,transparent 21% 34%),
-    linear-gradient(155deg,#fff 55%,#e9eaff);
-  background-size:72% 100%,100% 100%;background-position:50% 0,0 0;background-repeat:no-repeat;
-  border:1px solid rgba(23,20,61,.2);border-radius:.45em;
-  box-shadow:0 16px 30px rgba(16,12,66,.26);
+    /* upar chhota neela nishan + heading + chhoti line */
+    linear-gradient(135deg,#4f46e5,#7c6cf5),
+    linear-gradient(rgba(23,20,61,.88),rgba(23,20,61,.88)),
+    linear-gradient(rgba(79,70,229,.55),rgba(79,70,229,.55)),
+    /* likhai wali lines, har line ki lambai alag jaise asli page par hoti hai */
+    linear-gradient(rgba(35,35,75,.32),rgba(35,35,75,.32)),
+    linear-gradient(rgba(35,35,75,.32),rgba(35,35,75,.32)),
+    linear-gradient(rgba(35,35,75,.32),rgba(35,35,75,.32)),
+    linear-gradient(rgba(35,35,75,.32),rgba(35,35,75,.32)),
+    linear-gradient(rgba(35,35,75,.32),rgba(35,35,75,.32)),
+    linear-gradient(rgba(35,35,75,.32),rgba(35,35,75,.32)),
+    linear-gradient(rgba(35,35,75,.32),rgba(35,35,75,.32)),
+    /* kagaz ka rang: safed, kinare par halki parchhai */
+    linear-gradient(90deg,rgba(23,20,61,.07),rgba(23,20,61,0) 9%),
+    linear-gradient(160deg,#fff 0%,#fdfdff 55%,#eef0fa 100%);
+  background-size:
+    11% 8.5%,42% 5%,30% 3.4%,
+    76% 2.6%,76% 2.6%,64% 2.6%,76% 2.6%,70% 2.6%,76% 2.6%,44% 2.6%,
+    100% 100%,100% 100%;
+  background-position:
+    13.5% 9.8%,48.3% 9.5%,40% 18.6%,
+    50% 31%,50% 39.5%,33.3% 48%,50% 56.5%,40% 65%,50% 73.5%,21.4% 82%,
+    0 0,0 0;
+  background-repeat:no-repeat;
+  border:1px solid rgba(23,20,61,.16);border-radius:calc(var(--s)*.035em);
+  /* neeche dusra page jhalakta hai + utha hua lagne ki naram parchhai */
+  box-shadow:3px 4px 0 -1px #e9ebf8,4px 5px 0 0 rgba(23,20,61,.12),
+    0 3px 6px rgba(16,12,66,.14),0 18px 30px rgba(16,12,66,.24);
   filter:blur(var(--b,0px));
   animation:folder-float var(--d,8s) ease-in-out var(--delay,0s) infinite alternate;
   will-change:transform}
+/* Upar ka kona halka muda hua, asli kagaz ki tarah */
 .hero-folders .sheet::after{content:"";position:absolute;top:0;right:0;
-  border-style:solid;border-width:0 calc(var(--s)*.22em) calc(var(--s)*.22em) 0;
-  border-color:transparent rgba(167,139,250,.45) transparent transparent;
-  border-top-right-radius:.45em}
+  border-style:solid;border-width:0 calc(var(--s)*.17em) calc(var(--s)*.17em) 0;
+  border-color:transparent #e2e6f6 transparent transparent;
+  filter:drop-shadow(-1px 1px 1px rgba(16,12,66,.18))}
 @keyframes folder-float{
   from{transform:translate3d(0,0,0) rotate(var(--r,0deg))}
   to{transform:translate3d(var(--dx,10px),var(--dy,-16px),0) rotate(calc(var(--r,0deg) + 7deg))}}
