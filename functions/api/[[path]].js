@@ -560,7 +560,15 @@ async function decryptToken(env, stored) {
   } catch { return null; }
 }
 async function sendChannelReply(env, account, to, text, quickQuestions = []) {
-  const token = await decryptToken(env, account.token_enc);
+  let token = await decryptToken(env, account.token_enc);
+  // Apna test number: token dashboard form se nahi, server secret se aata hai.
+  // Sirf wahi number jiska ID secret mein set hai — dusre client ke number
+  // par ye token kabhi istemal nahi hoga.
+  if (!token && account.channel === "whatsapp" && env.WHATSAPP_ACCESS_TOKEN &&
+      env.WHATSAPP_PHONE_NUMBER_ID &&
+      String(account.external_id) === String(env.WHATSAPP_PHONE_NUMBER_ID)) {
+    token = env.WHATSAPP_ACCESS_TOKEN;
+  }
   if (!token) return false;
   const bodyText = String(text || "").slice(0, 4000);
   let res;
