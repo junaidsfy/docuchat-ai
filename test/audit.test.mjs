@@ -24,5 +24,8 @@ ok("mobile menu purana sikuda dabba nahi", !index.includes("nav.main{display:non
 ok("mobile flat: suite phone frame aur mock border gayab", index.includes(".phone-mini{width:100%;border:none;box-shadow:none") && index.includes(".suite-mock{background:var(--pale2);border-bottom:none"));
 ok("mobile flat: mock row sirf hairline, faq dabba gayab", index.includes(".mock-row{background:transparent;border:none;border-bottom:1px solid var(--line)") && index.includes(".faq{border:none;background:transparent;padding:0"));
 ok("mobile flat dashboard: channel/plan andar wala dabba gayab", app.includes(".channel{border:none;box-shadow:none;background:var(--pale2)") && app.includes(".plan{border:none;box-shadow:none;background:var(--pale2)"));
+ok("desktop flat: accordion khuli list, mock row hairline", index.includes("@media (min-width:641px)") && index.includes(".acc-item{border:none;border-bottom:1px solid var(--line)"));
+ok("desktop flat: suite phone frame aur form dabba gayab", index.includes(".phone-mini{width:100%;max-width:360px;border:none;box-shadow:none") && index.includes(".form-card{border:none;box-shadow:none;background:transparent"));
+ok("desktop flat dashboard: channel/plan andar wala dabba gayab", app.includes("@media (min-width:641px)") && app.includes(".channel{border:none;box-shadow:none;background:var(--pale2)") && app.includes(".plan{border:none;box-shadow:none;background:var(--pale2)"));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

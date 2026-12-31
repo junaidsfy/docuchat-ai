@@ -296,6 +296,30 @@
     .sub-head{margin-top:1.7rem}
     footer{padding:2rem 1rem 2.6rem;font-size:14px}
   }
+  /* ---------- Desktop flat premium: box ke andar box nahi ---------- */
+  @media (min-width:641px){
+    .eyebrow{border:none;background:transparent;padding:0}
+    .card.dark .eyebrow{background:transparent;border:none}
+
+    /* Ek satah: card halka, andar ke hisse bina dabba */
+    .card{border:none;box-shadow:0 14px 38px rgba(16,12,66,.08)}
+    .alert{border:none;box-shadow:none}
+    .stat{border:none;box-shadow:0 10px 28px rgba(16,12,66,.06)}
+    .tabs button{border:none;background:var(--pale2)}
+    .tabs button.on{background:var(--royal)}
+
+    /* Channel card ke andar card nahi: halki satah, hairline */
+    .channel{border:none;box-shadow:none;background:var(--pale2)}
+    .channel .ic{background:#fff}
+    .channel .choose button{border:none;background:#fff}
+    .channel .choose button:hover{box-shadow:0 8px 22px rgba(16,12,66,.1)}
+
+    .msg.ai{border:none}
+
+    /* Plan card ke andar dabba nahi */
+    .plan{border:none;box-shadow:none;background:var(--pale2)}
+    .plan.featured{box-shadow:0 22px 48px rgba(16,12,66,.24)}
+  }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     .btn,.bar i{transition:none}
