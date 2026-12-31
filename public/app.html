@@ -306,7 +306,7 @@
 
     <div class="alert" id="verify-alert" hidden>
       <h2>Verify your email</h2>
-      <p id="verify-text">We sent a verification link to your email. Open it to confirm your account — your free trial chatbot switches on for customers after that.</p>
+      <p id="verify-text">Please confirm your email with the link we sent you. This keeps your free trial safe from misuse.</p>
       <div class="row">
         <button class="btn" id="verify-resend" type="button">Send the link again</button>
       </div>
@@ -657,7 +657,9 @@
       .then(function (data) {
         $("verify-ok").textContent = data.emailVerified
           ? "Your email is already verified."
-          : "Link sent again. Please check your inbox (and spam folder).";
+          : data.verificationEmailSent
+            ? "Link sent again. Please check your inbox (and spam folder)."
+            : "The email could not be sent right now. Please try again in a little while.";
         if (data.emailVerified) { me.user.emailVerified = true; renderBusiness(); }
       })
       .catch(function (e) { $("verify-ok").textContent = e.message; })
