@@ -48,7 +48,7 @@ h1 .accent,h2 .accent{color:var(--bright)}
 .btn{display:inline-flex;align-items:center;gap:.55rem;background:var(--royal);color:#fff;
   text-decoration:none;font-weight:700;font-size:1rem;padding:.95rem 1.9rem;border-radius:999px;
   border:2px solid var(--royal);cursor:pointer;font-family:inherit;transition:background .2s,transform .2s}
-.btn:hover{background:var(--bright);transform:scale(1.02)}
+.btn:hover{background:var(--bright);transform:translateY(-1px)}
 .btn-outline{background:#fff;color:var(--royal)}
 .btn-outline:hover{background:var(--pale)}
 .btn-white{background:#fff;color:var(--deep);border-color:#fff}
@@ -71,8 +71,6 @@ nav.main a:hover{color:var(--ink)}
 .header-cta .btn{padding:.62rem 1.35rem;font-size:.94rem}
 .menu-btn{display:none;margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:12px;
   width:44px;height:44px;font-size:1.25rem;cursor:pointer;color:var(--ink)}
-.nav-close,.nav-cta{display:none}
-body.menu-open{overflow:hidden}
 
 /* ---------- Hero ---------- */
 .hero{background:
@@ -151,7 +149,11 @@ body.menu-open{overflow:hidden}
 .demo-row small{color:var(--muted);line-height:1.4;display:block;margin-top:.15rem}
 .demo-chat{display:flex;flex-direction:column;min-height:430px}
 .demo-chat-head{display:flex;align-items:center;gap:.7rem;padding:1.05rem 1.5rem;background:var(--royal);color:#fff}
+.demo-chat-head .dot{width:11px;height:11px;border-radius:50%;background:#8d8aa8;flex-shrink:0}
+.demo-chat-head .dot.on{background:#30d158;box-shadow:0 0 0 4px rgba(48,209,88,.25)}
+.demo-chat-head .dot.off{background:#ff453a}
 .demo-chat-head strong{font-size:1.02rem}
+.demo-chat-head small{margin-left:auto;color:#c9ccff;font-weight:600}
 .demo-msgs{flex:1;padding:1.6rem;display:flex;flex-direction:column;gap:1rem;background:linear-gradient(180deg,#fff,var(--pale))}
 .msg{max-width:78%;padding:.85rem 1.15rem;border-radius:20px;line-height:1.5;font-size:1rem}
 .msg.q{align-self:flex-end;background:var(--royal);color:#fff;border-bottom-right-radius:6px}
@@ -162,9 +164,11 @@ body.menu-open{overflow:hidden}
 .band{padding:3.6rem 0;background:#fff;border-block:1px solid var(--line);overflow:hidden}
 .band h2{font-size:clamp(1.5rem,3vw,2.1rem)}
 .band p{color:var(--muted);margin:.8rem auto 0;max-width:38rem;line-height:1.55}
-.marquee{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;max-width:900px;margin:2rem auto 0;padding-inline:max(5vw,20px)}
+.marquee{display:flex;gap:.8rem;width:max-content;margin-top:2rem;animation:scroll-x 34s linear infinite}
+.marquee:hover{animation-play-state:paused}
 .chip{white-space:nowrap;padding:.75rem 1.5rem;border-radius:999px;border:1px solid var(--line);
   background:var(--cream);font-weight:700;font-size:1.02rem}
+@keyframes scroll-x{to{transform:translateX(-50%)}}
 
 /* ---------- Dark stats ---------- */
 .dark{background:linear-gradient(160deg,var(--royal),var(--deep) 70%);color:#fff}
@@ -322,37 +326,10 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
 
 /* ---------- Responsive ---------- */
 @media (max-width:980px){
-  /* Poori screen wala menu: peeche dhundhla, naam bade aur saaf */
-  nav.main{position:fixed;inset:0;z-index:80;justify-self:auto;display:flex;flex-direction:column;
-    gap:0;padding:calc(env(safe-area-inset-top,0px) + 14px) 26px calc(env(safe-area-inset-bottom,0px) + 28px);
-    background:linear-gradient(165deg,rgba(16,12,66,.94),rgba(42,33,144,.92));
-    -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
-    opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-10px);
-    transition:opacity .32s ease,transform .32s ease,visibility 0s linear .32s}
-  nav.main.open{opacity:1;visibility:visible;pointer-events:auto;transform:none;
-    transition:opacity .32s ease,transform .32s ease}
-  .nav-close{display:flex;align-items:center;justify-content:center;align-self:flex-end;flex:none;
-    width:46px;height:46px;margin-bottom:1.6rem;border-radius:50%;cursor:pointer;
-    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);
-    color:#fff;font-size:1.15rem;line-height:1;font-family:inherit}
-  .nav-close:active{background:rgba(255,255,255,.24)}
-  nav.main>a{display:flex;align-items:center;justify-content:space-between;gap:1rem;
-    padding:1.05rem .1rem;border-bottom:1px solid rgba(255,255,255,.16);
-    color:#fff;font-size:clamp(1.7rem,7.5vw,2.2rem);font-weight:800;letter-spacing:-.02em;line-height:1.15}
-  nav.main>a::after{content:"→";flex:none;font-size:1.3rem;font-weight:600;color:rgba(255,255,255,.45)}
-  nav.main>a:active{color:var(--sky)}
-  nav.main.open>a,nav.main.open .nav-cta{animation:menu-in .45s cubic-bezier(.22,.8,.3,1) both}
-  nav.main.open>a:nth-of-type(1){animation-delay:.05s}
-  nav.main.open>a:nth-of-type(2){animation-delay:.11s}
-  nav.main.open>a:nth-of-type(3){animation-delay:.17s}
-  nav.main.open>a:nth-of-type(4){animation-delay:.23s}
-  nav.main.open>a:nth-of-type(5){animation-delay:.29s}
-  nav.main.open .nav-cta{animation-delay:.36s}
-  @keyframes menu-in{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
-  .nav-cta{display:grid;gap:.7rem;margin-top:auto;padding-top:1.6rem}
-  nav.main .nav-cta a{justify-content:center;border-bottom:none;font-size:1rem;padding:.95rem 1.9rem}
-  nav.main .nav-cta a::after{content:none}
-  nav.main .nav-cta .nav-login{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+  nav.main{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;
+    gap:0;padding:.6rem 5vw 1.2rem;border-bottom:1px solid var(--line)}
+  nav.main.open{display:flex}
+  nav.main a{padding:.85rem 0;border-bottom:1px solid var(--line)}
   .menu-btn{display:block}
   .header-cta .btn-outline{display:none}
   .demo-panel{grid-template-columns:1fr}
@@ -403,7 +380,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   .header-cta{display:none}
   .menu-btn{display:flex;align-items:center;justify-content:center;margin-left:auto;
     width:42px;height:42px;border-radius:12px}
-  nav.main{padding-inline:22px}
+  nav.main{padding:.4rem 18px 1rem}
 
   /* Hero */
   .hero{padding-top:2.6rem;padding-bottom:3rem}
@@ -422,6 +399,10 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   .trust span:last-child{flex-basis:100%}
   .demo-panel{margin-top:2.2rem;border-radius:24px;display:flex;flex-direction:column}
   .mobile-prompt{display:block;padding:1rem 1rem .25rem;background:var(--pale2);text-align:center}
+  .mobile-prompt .status-label{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:.75rem}
+  .mobile-prompt .status-label::before{content:"";display:inline-block;width:8px;height:8px;
+    border-radius:50%;background:var(--green);margin-right:.45rem}
   .prompt-bar{display:flex;align-items:center;gap:.7rem;background:#fff;border:1px solid var(--line);
     border-radius:16px;padding:.55rem .55rem .55rem 1rem;min-height:56px;text-align:left;
     color:var(--muted);font-size:14.5px;box-shadow:0 10px 26px rgba(16,12,66,.07)}
@@ -590,415 +571,11 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   .mobile-sticky-cta .btn{width:100%;min-height:48px}
   .mobile-sticky-cta.hide{transform:translateY(110%);opacity:0;pointer-events:none}
 }
-
-
-/* ---------- Mobile compact premium (chhota, saaf, samajh aaye) ---------- */
-@media (max-width:640px){
-  .wrap{padding-inline:16px}
-  section{padding:40px 0}
-  h1{font-size:34px;line-height:1.1}
-  h2{font-size:25px;line-height:1.16}
-  .lede{font-size:14.5px;line-height:1.55;margin-top:.8rem}
-  .eyebrow{font-size:10.5px;padding:.34rem .75rem;margin-bottom:.8rem}
-  .btn{min-height:48px;font-size:15px;padding:.7rem 1.1rem;border-radius:12px}
-
-  .hero{padding-top:1.9rem;padding-bottom:2.2rem}
-  .hero .lede{max-width:19.5rem}
-  .hero-cta{gap:10px;margin-top:1.35rem}
-  .trust{margin-top:1rem;font-size:12.5px;gap:.45rem .7rem}
-  .demo-panel{margin-top:1.6rem;border-radius:20px}
-  .mobile-prompt{padding:.85rem .9rem .15rem}
-  .prompt-bar{min-height:50px;font-size:13.5px;border-radius:14px}
-  .prompt-bar b{width:38px;height:38px}
-  .demo-list{gap:.45rem;padding:.7rem .9rem .85rem}
-  .demo-row{padding:.6rem .25rem;border-radius:12px;gap:.35rem}
-  .demo-row .ic{width:32px;height:32px;border-radius:10px;font-size:1rem}
-  .demo-row strong{font-size:11px}
-  .demo-chat-head{padding:.75rem 1rem}
-  .demo-chat-head strong{font-size:.95rem}
-  .demo-msgs{padding:.95rem;gap:.65rem}
-  .msg{font-size:14px;padding:.65rem .9rem;border-radius:16px;line-height:1.45}
-  .demo-note{padding:.7rem 1rem;font-size:12.5px}
-
-  .band{padding:2.2rem 0}
-  .band h2{font-size:23px}
-  .band p{font-size:14px}
-  .band-badges{gap:.55rem;margin-top:1.15rem}
-  .band-badges span{padding:.65rem .5rem;font-size:12.5px;border-radius:13px}
-  .marquee{margin-top:1.15rem;gap:.45rem;padding-inline:16px}
-  .chip{padding:.5rem .95rem;font-size:.88rem}
-
-  .stats{gap:.65rem;margin-top:1.7rem}
-  .stat{padding:.95rem .85rem;border-radius:16px}
-  .stat b{font-size:30px}
-  .stat span{font-size:12.5px}
-  .stats-caption{margin-top:1.2rem;font-size:13px}
-
-  .split{gap:1.3rem;margin-top:1.7rem}
-  .acc-btn{padding:.85rem .7rem;font-size:15.5px}
-  .acc-btn::before{width:34px;height:34px;border-radius:10px}
-  .acc-body{padding:0 .9rem .95rem 3.6rem;font-size:14px;line-height:1.55}
-  .visual{padding:1rem;border-radius:18px}
-  .mock-row{padding:.7rem .8rem;font-size:13.5px;border-radius:13px;margin-bottom:.6rem}
-  .big-num{font-size:2.2rem}
-  .code-line{font-size:.82rem;padding:.8rem .95rem}
-  .how-cta .btn{width:auto;min-width:0;padding-inline:1.4rem}
-
-  .suite{gap:12px;margin-top:1.7rem}
-  .suite-card{border-radius:18px}
-  .suite-mock{padding:1rem}
-  .suite-body{padding:1.1rem}
-  .suite-body h3{font-size:18px}
-  .suite-body p{font-size:14px;line-height:1.55}
-  .phone-mini{width:min(176px,100%);padding:.75rem;border-radius:24px}
-
-  .video-shell{margin-top:1.5rem;border-radius:14px}
-  .video-chips{gap:.5rem;margin-top:1rem}
-  .video-chips span{padding:.55rem .4rem;font-size:12px}
-  #video .btn{width:auto;min-width:0;padding-inline:1.4rem}
-
-  .journey{gap:1.4rem;margin-top:1.7rem}
-  #steps{gap:1.7rem}
-  .step .num{width:27px;height:27px;font-size:13px;margin-right:.5rem}
-  .step h3{font-size:19px}
-  .step p{margin-top:.55rem;font-size:14.5px;line-height:1.55}
-  .step-cta{width:auto;min-width:0;margin-top:.85rem;padding-inline:1.25rem}
-  .phone{min-height:0;padding:.95rem;border-radius:18px}
-  .phone-head{padding:.85rem 1rem;border-radius:14px}
-  .phone-body{padding:.85rem 0 0;gap:.6rem}
-
-  .form-card{margin-top:1.4rem;padding:1.1rem;border-radius:16px}
-  .form-card h3{font-size:1.15rem}
-  .form-card p{font-size:14px;margin-bottom:1rem}
-  .form-card input{min-height:46px;margin-bottom:.8rem}
-  .phone-field{margin-bottom:.8rem}
-  .phone-code{min-height:46px;width:58px}
-  .checks{margin-top:1.3rem;gap:.65rem;font-size:14px}
-
-  .tabs{gap:.45rem;margin-top:1.5rem}
-  .tab-btn{min-height:38px;font-size:12px;padding:.45rem .3rem}
-  .tab-panel{gap:1.1rem;margin-top:1.1rem;padding:1.1rem;border-radius:18px}
-  .tab-panel h3{font-size:19px}
-  .tab-panel p{font-size:14.5px;line-height:1.6}
-  .tab-panel .btn{width:auto;min-width:0;padding-inline:1.3rem}
-
-  .proof{gap:.8rem;margin:1.7rem -16px 0;padding:.2rem 16px .8rem}
-  .proof-card{flex-basis:84%;padding:1.25rem;border-radius:18px}
-  .proof-card .big{font-size:1.6rem;margin-bottom:.55rem}
-  .proof-card h3{font-size:1.1rem}
-  .proof-card p{font-size:14px;line-height:1.6}
-
-  .price-grid{gap:.85rem;margin-top:1.7rem}
-  .price-card{padding:1.25rem;border-radius:18px}
-  .price-card h3{font-size:1rem}
-  .price{font-size:2.1rem;margin:.8rem 0 .15rem}
-  .price-card ul{gap:.55rem;margin:1.05rem 0 1.4rem;font-size:14.5px}
-  .price-note{margin-top:1.4rem;font-size:14px}
-
-  .faq{margin-top:1.5rem;padding:.25rem .95rem;border-radius:14px}
-  .faq summary{padding:.9rem 0;font-size:14.5px}
-  .faq details p{font-size:14px;padding-bottom:1rem}
-
-  .final-cta{margin-top:1.5rem}
-  .final-cta .btn{font-size:14px}
-  footer{padding:2.4rem 0 7rem}
-  .footer-grid{gap:1.6rem 1.2rem}
-  footer p{font-size:14px}
-}
-
-/* ---------- Light animation: hero load, scroll reveal, chat messages ---------- */
-@media (prefers-reduced-motion:no-preference){
-  .hero .eyebrow,.hero h1,.hero .lede,.hero-cta,.trust{animation:fade-up .65s ease both}
-  .hero h1{animation-delay:.08s}
-  .hero .lede{animation-delay:.16s}
-  .hero-cta{animation-delay:.24s}
-  .trust{animation-delay:.32s}
-  @keyframes fade-up{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
-  .demo-msgs .msg,.phone-body .msg{animation:msg-in .38s ease both}
-  .demo-msgs .msg:nth-child(2),.phone-body .msg:nth-child(2){animation-delay:.14s}
-  .demo-msgs .msg:nth-child(3),.phone-body .msg:nth-child(3){animation-delay:.28s}
-  .demo-msgs .msg:nth-child(4),.phone-body .msg:nth-child(4){animation-delay:.42s}
-  @keyframes msg-in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
-  .js-reveal .reveal{opacity:0;transform:scale(.99);
-    transition:opacity .5s ease,transform .5s ease}
-  .js-reveal .reveal.in{opacity:1;transform:scale(1)}
-}
-.btn{transition:background .2s,transform .2s,box-shadow .2s}
-.btn:hover{box-shadow:0 12px 26px rgba(42,33,144,.25)}
-.btn:active{transform:scale(.98)}
-.suite-card,.proof-card,.price-card{transition:transform .25s ease,box-shadow .25s ease}
-@media (hover:hover){
-  .suite-card:hover,.proof-card:hover{transform:scale(1.01);box-shadow:0 24px 52px rgba(16,12,66,.14)}
-  .price-card:hover{transform:scale(1.01);box-shadow:0 24px 52px rgba(16,12,66,.14)}
-  .price-card.featured:hover{transform:translateY(-10px) scale(1.01)}
-}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
+  .marquee{animation:none;flex-wrap:wrap;width:auto;justify-content:center}
   .hero-folders img,.hero-folders .sheet{animation:none}
   .btn{transition:none}
-  nav.main,nav.main.open{transition:none;transform:none}
-  nav.main.open>a,nav.main.open .nav-cta{animation:none}
-}
-
-/* ---------- Mobile flat premium: box ke andar box nahi ---------- */
-@media (max-width:640px){
-  section{padding:36px 0}
-  h1{font-size:32px}
-  h2{font-size:24px}
-  /* Eyebrow pill nahi, sirf chhoti saaf heading-line */
-  .eyebrow{border:none;background:transparent;padding:0;margin-bottom:.7rem}
-  .dark .eyebrow,#features .eyebrow{background:transparent;border:none}
-
-  /* Hero demo: ek hi panel, andar ke dabbe gayab */
-  .demo-panel{border:none;box-shadow:0 16px 40px rgba(16,12,66,.1)}
-  .mobile-prompt,.demo-list{background:#fff}
-  .prompt-bar{border:none;background:var(--pale);box-shadow:none}
-  .demo-row{background:transparent;border:none}
-  .demo-row.active{background:var(--pale);border:none;box-shadow:none}
-  .demo-row .ic{background:transparent}
-  .demo-msgs{background:#fff}
-  .msg.a{border:none;background:var(--pale)}
-  .demo-note{border-top:1px solid var(--line)}
-
-  /* Industries: badge/chip bina border, halka rang */
-  .band-badges span{border:none;background:var(--pale2)}
-  .band h2{font-size:22px}
-  .chip{border:none;background:var(--pale2)}
-
-  /* Dark stats: border nahi */
-  .stat{border:none;border-radius:14px}
-  .stat b{font-size:28px}
-
-  /* How it works: khula item aur visual bina dabba, rows sirf hairline */
-  .acc-item.open{border:none;background:var(--pale)}
-  .acc-btn::before{background:transparent}
-  .visual{border:none;box-shadow:none;background:transparent;padding:.4rem 0 0}
-  .visual .folder-corner{display:none}
-  .mock-row{background:transparent;border:none;border-bottom:1px solid var(--line);
-    border-radius:0;padding:.7rem .1rem;margin-bottom:0}
-  .mock-row:last-of-type{border-bottom:none}
-  .big-num{font-size:2rem}
-
-  /* Suite cards: mock area aur phone frame gayab, chat seedha card par */
-  .suite-card{border:none;box-shadow:0 14px 36px rgba(16,12,66,.16);border-radius:18px}
-  .suite-mock{background:var(--pale2);border-bottom:none;padding:1rem 1.1rem}
-  .phone-mini{width:100%;border:none;box-shadow:none;background:transparent;
-    padding:0;border-radius:0}
-  .phone-mini .msg{margin-bottom:.5rem}
-  .suite-mock .mock-row{border-bottom:1px solid var(--line)}
-  .suite-mock .mock-row:last-child{border-bottom:none}
-  .suite-body{padding:1.05rem 1.1rem 1.15rem}
-  .suite-body h3{font-size:17px}
-
-  .video-chips span{border:none;background:var(--pale2)}
-
-  /* Journey phone: andar ka head-dabba gayab */
-  .step h3{font-size:18px}
-  .phone-head{background:transparent;padding:.2rem .1rem .6rem}
-
-  /* Signup form: ek saaf card, bina border/parchhai-bheed */
-  .form-card{border:none;box-shadow:0 14px 36px rgba(16,12,66,.1)}
-
-  /* Tabs: pill bina border; panel ek hi satah */
-  .tab-btn{border:none;background:var(--pale2)}
-  .tab-btn.active{background:var(--royal)}
-  .tab-panel{border:none;box-shadow:none;padding:1.05rem}
-  .tab-panel h3{font-size:18px}
-
-  /* Proof aur pricing: border nahi, halki parchhai */
-  .proof-card{border:none;box-shadow:0 10px 28px rgba(16,12,66,.08)}
-  .price-card{border:none;box-shadow:0 10px 28px rgba(16,12,66,.08);padding:1.15rem}
-  .price{font-size:2rem}
-
-  /* FAQ: bahar wala dabba gayab, sirf hairline */
-  .faq{border:none;background:transparent;padding:0;border-radius:0}
-}
-
-/* ---------- Desktop flat premium: box ke andar box nahi ----------
-   Asal AI agency site jaisa: likhai khuli, ek hi satah,
-   alagav sirf halki hairline aur naram parchhai se. */
-@media (min-width:641px){
-  /* Eyebrow pill nahi, sirf chhoti saaf heading-line */
-  .eyebrow{border:none;background:transparent;padding:0}
-  .dark .eyebrow{background:transparent;border:none}
-
-  /* Hero demo: ek hi panel, andar ke dabbe gayab */
-  .demo-panel{border:none;box-shadow:0 30px 70px rgba(16,12,66,.12)}
-  .demo-row{border:none;border-radius:16px}
-  .demo-row.active{border:none;box-shadow:0 10px 26px rgba(16,12,66,.08)}
-  .msg.a{border:none;background:var(--pale)}
-
-  /* Industries: band ke kinare aur chip border gayab */
-  .band{border-block:none}
-  .chip{border:none;background:var(--pale2)}
-
-  /* How it works: accordion khuli list, sirf hairline;
-     visual ek satah, mock row bina dabba */
-  .acc-item{border:none;border-bottom:1px solid var(--line);border-radius:0;
-    background:transparent;margin-bottom:0}
-  .acc-item:first-child{border-top:1px solid var(--line)}
-  .acc-btn{padding:1.35rem .2rem}
-  .acc-body{padding:0 .2rem 1.5rem}
-  .visual{border:none;box-shadow:0 24px 56px rgba(16,12,66,.1)}
-  .mock-row{background:transparent;border:none;border-bottom:1px solid var(--line);
-    border-radius:0;padding:1rem .1rem;margin-bottom:0}
-  .mock-row:last-of-type{border-bottom:none}
-
-  /* Suite cards: ek satah, phone frame gayab, chat seedha mock par */
-  .suite-card{border:none;box-shadow:0 16px 40px rgba(16,12,66,.09)}
-  .suite-mock{border-bottom:none}
-  .phone-mini{width:100%;max-width:360px;border:none;box-shadow:none;
-    background:transparent;padding:0;border-radius:0}
-  .suite-mock .mock-row{border-bottom:1px solid var(--line)}
-  .suite-mock .mock-row:last-child{border-bottom:none}
-
-  .video-shell{border:none}
-  .video-chips span{border:none;background:var(--pale2)}
-
-  /* Journey: step khula, active sirf naram parchhai;
-     phone ke andar ka head-dabba gayab, sirf hairline */
-  .step{border:none}
-  .step.active{border:none;box-shadow:0 14px 34px rgba(16,12,66,.09)}
-  .phone-head{background:transparent;color:var(--ink);border-radius:0;
-    border-bottom:1px solid var(--line);padding:.4rem .2rem .9rem}
-  .phone-head small{color:var(--muted)}
-
-  /* Signup: card ek satah, form uske andar dusra dabba nahi */
-  .signup-card{border:none;box-shadow:0 24px 56px rgba(16,12,66,.09)}
-  .form-card{border:none;box-shadow:none;background:transparent;padding:0}
-  .form-card input{background:#fff}
-
-  /* Tabs: pill bina border; panel ek hi satah */
-  .tab-btn{border:none;background:var(--pale2)}
-  .tab-btn.active{background:var(--royal)}
-  .tab-panel{border:none;box-shadow:0 18px 44px rgba(16,12,66,.08)}
-
-  /* Proof aur pricing: border nahi, halki parchhai */
-  .proof-card{border:none;box-shadow:0 14px 36px rgba(16,12,66,.07)}
-  .price-card{border:none;box-shadow:0 14px 36px rgba(16,12,66,.07)}
-}
-
-/* ---------- No-glitch flat: koi auto-badlav nahi, dabbe ke andar dabba nahi ----------
-   Section scroll par khud nahi badalte, tabs/accordion sirf tap par badalte hain.
-   Folder/page float: mobile + desktop dono par halki folder-float animation
-   (upar wali asal animation hi chalti hai, reduced-motion par band rehti hai). */
-.stats-caption span{animation:none}
-nav.main{transform:none}
-/* Script code wala gehra dabba gayab: sirf saaf mono likhai, kinare hairline */
-.code-line{background:transparent;color:var(--royal);border:none;border-left:2px solid var(--line);
-  border-radius:0;padding:.25rem 0 .25rem 1rem;white-space:normal;overflow-wrap:anywhere}
-/* How-it-works visual: bahar wala card bhi gayab, rows sirf hairline */
-.visual{background:transparent;border:none;box-shadow:none;padding:0;min-height:0}
-.visual .folder-corner{display:none}
-.mock-row{background:transparent;border:none;border-bottom:1px solid var(--line);
-  border-radius:0;margin-bottom:0}
-.mock-row:last-of-type,.mock-row:last-child{border-bottom:none}
-/* Suite: card ek satah, mock usi satah par, chat seedha dikhe */
-.suite-mock{background:transparent;border-bottom:none}
-.phone-mini{background:transparent;border:none;box-shadow:none;border-radius:0;padding:0}
-/* Feature tabs: gol dabbe gayab, sirf likhai + neeche line; panel khula */
-.tab-btn{background:transparent;border:none;border-bottom:2px solid transparent;border-radius:0}
-.tab-btn.active{background:transparent;color:var(--royal);border-bottom-color:var(--royal)}
-.tab-panel{background:transparent;border:none;box-shadow:none;padding:0}
-/* FAQ: bada dabba nahi, sirf hairline (mobile + desktop pakka) */
-.faq{border:none;background:transparent;padding:0;border-radius:0}
-/* Hero demo: ek panel, andar dusri satah nahi */
-.demo-list{background:transparent}
-.demo-msgs{background:transparent}
-.demo-row{background:transparent;border:none}
-.demo-row.active{background:transparent;border:none;box-shadow:none}
-.demo-row.active strong{color:var(--royal)}
-.prompt-bar{background:transparent;border:none;border-bottom:1px solid var(--line);
-  border-radius:0;box-shadow:none}
-/* Chips/badges: dabbe nahi, sirf likhai */
-.chip,.band-badges span,.video-chips span{background:transparent;border:none;border-radius:0}
-/* Journey phone: frame/panel gayab, sirf head hairline + chat */
-.phone{background:transparent;border:none;box-shadow:none;border-radius:0;padding:0;min-height:0}
-.phone-head{background:transparent;color:var(--ink);border-radius:0;
-  border-bottom:1px solid var(--line);padding:.2rem .1rem .8rem}
-.phone-head small{color:var(--muted)}
-.phone-body{padding:.9rem 0 0}
-.step.active{background:transparent;box-shadow:none}
-.acc-item.open{background:transparent;border:none}
-/* Neeche chipka button content dhakta tha, isliye band; page par CTA har section mein hai */
-.mobile-sticky-cta{display:none!important}
-@media (max-width:640px){
-  .stat{background:transparent;border:none;border-top:1px solid rgba(255,255,255,.2);
-    border-radius:0;padding:.95rem 0}
-  .tab-panel{padding:0}
-  .suite-mock{padding:1rem 1.1rem .2rem}
-  footer{padding-bottom:2.4rem}
-}
-
-/* ---------- Personal baatein gayab + mobile aur chhota/saaf ----------
-   Landing par personal/planning wali baatein nahi dikhti. Box ke andar box poori tarah band: card ki
-   satah/parchhai bhi gayab, sirf khuli likhai aur hairline. */
-.demo-panel,.suite-card,.proof-card,.price-card:not(.featured),.form-card,
-.signup-card,.visual,.tab-panel,.phone{background:transparent;border:none;box-shadow:none}
-.suite-mock{background:transparent}
-.msg.a{background:transparent;border:none}
-@media (prefers-reduced-motion:no-preference){
-  .hero .eyebrow,.hero h1,.hero .lede,.hero-cta,.trust{animation:zoom-in .6s ease both}
-  @keyframes zoom-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
-  .demo-msgs .msg,.phone-body .msg{animation:msg-zoom .38s ease both}
-  @keyframes msg-zoom{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
-  .js-reveal .reveal{opacity:0;transform:scale(.97);
-    transition:opacity .55s ease,transform .55s ease}
-  .js-reveal .reveal.in{opacity:1;transform:scale(1)}
-}
-@media (max-width:640px){
-  .wrap{padding-inline:16px}
-  section{padding:32px 0}
-  h1{font-size:28px;line-height:1.12}
-  h2{font-size:22px;line-height:1.18}
-  .lede{font-size:14px;line-height:1.55}
-  .eyebrow{font-size:10px}
-  .btn{min-height:46px;font-size:14.5px;padding:.65rem 1.05rem}
-  .brand{font-size:.95rem}
-  .hero{padding-top:1.6rem;padding-bottom:1.9rem}
-  .trust{font-size:12px}
-  .demo-panel{margin-top:1.3rem;border-radius:0}
-  .demo-chat-head{padding:.7rem .95rem}
-  .demo-chat-head strong{font-size:.92rem}
-  .msg{font-size:13.5px;padding:.55rem .8rem;line-height:1.45}
-  .msg.a{padding-left:.1rem}
-  .demo-note{font-size:12px}
-  .band{padding:1.9rem 0}
-  .band h2{font-size:20px}
-  .band p{font-size:13.5px}
-  .chip{font-size:.85rem;padding:.45rem .8rem}
-  .stat b{font-size:26px}
-  .stat span{font-size:12px}
-  .acc-btn{font-size:14.5px;padding:.8rem .4rem}
-  .acc-body{font-size:13.5px}
-  .mock-row{font-size:13px;padding:.65rem .1rem}
-  .big-num{font-size:1.8rem}
-  .suite{gap:8px}
-  .suite-mock{padding:.8rem .2rem .1rem}
-  .suite-body{padding:.8rem .2rem 1rem}
-  .suite-body h3{font-size:16.5px}
-  .suite-body p{font-size:13.5px;line-height:1.55}
-  .step h3{font-size:17px}
-  .step p{font-size:14px}
-  .form-card{padding:.4rem 0}
-  .form-card h3{font-size:1.05rem}
-  .form-card p{font-size:13.5px}
-  .checks{font-size:13.5px}
-  .tab-btn{font-size:11.5px;min-height:36px}
-  .tab-panel h3{font-size:17px}
-  .tab-panel p{font-size:14px}
-  .proof-card{padding:1rem .2rem}
-  .proof-card .big{font-size:1.4rem}
-  .proof-card h3{font-size:1.05rem}
-  .proof-card p{font-size:13.5px}
-  .price-card{padding:1.05rem .2rem}
-  .price-card.featured{padding:1.15rem}
-  .price{font-size:1.85rem}
-  .price-card ul{font-size:14px}
-  .price-note{font-size:13.5px}
-  .faq summary{font-size:14px}
-  .faq details p{font-size:13.5px}
-  footer p,footer li{font-size:13.5px}
 }
 </style>
 
@@ -1007,16 +584,11 @@ nav.main{transform:none}
     <a class="brand" href="#top"><img src="/folder.webp" alt="" />DocuChat&nbsp;<span>AI</span></a>
     <button class="menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false">☰</button>
     <nav class="main" id="main-nav" aria-label="Main">
-      <button class="nav-close" id="nav-close" aria-label="Close menu">✕</button>
       <a href="#product">Product</a>
       <a href="#features">Features</a>
       <a href="#industries">Industries</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
-      <div class="nav-cta">
-        <a class="btn btn-white" href="/app.html">Start for FREE →</a>
-        <a class="btn nav-login" href="/app.html">Login</a>
-      </div>
     </nav>
     <div class="header-cta">
       <a class="btn btn-outline" href="/app.html">Login</a>
@@ -1057,12 +629,18 @@ nav.main{transform:none}
     <span class="sheet" style="--x:80%;--y:13.5%;--s:4.4;--r:-15deg;--d:7.2s;--delay:-2.6s;--dx:8px;--dy:-16px;--o:0.9;--b:.6px"></span>
   </div>
   <div class="wrap center">
+    <p class="eyebrow">AI chatbot for small businesses</p>
     <h1>Your business,<br /><span class="accent">answering itself.</span></h1>
     <p class="lede">Add your price list, timings and services once. DocuChat AI answers your
       customers from your own data — on your website, day and night, in seconds.</p>
     <div class="hero-cta">
       <a class="btn" href="/app.html">Start growing today →</a>
       <a class="btn btn-outline" href="#video">▶ Watch the demo</a>
+    </div>
+    <div class="trust">
+      <span>Start free</span>
+      <span>Website + Instagram</span>
+      <span>Answers only from your data</span>
     </div>
 
     <div class="demo-panel" id="product">
@@ -1104,17 +682,20 @@ nav.main{transform:none}
 <div class="band" id="industries">
   <div class="wrap center">
     <h2>Made for businesses that answer the <span class="accent">same questions</span> every day</h2>
+    <p>Price kitna hai? Timing kya hai? Home delivery hai? — your chatbot already knows,
+      because the answers are sitting in your price list.</p>
     <div class="band-badges" aria-hidden="true">
       <span>✓ Sample data, clearly labelled</span>
       <span>✓ No fake reviews, ever</span>
     </div>
   </div>
-  <div class="marquee" id="marquee"></div>
+  <div class="marquee" aria-hidden="true" id="marquee"></div>
 </div>
 
 <!-- ================= DARK STATS ================= -->
 <section class="dark">
   <div class="wrap center">
+    <p class="eyebrow">Why DocuChat AI</p>
     <h2>Most customer questions are already answered<br />in your <span class="accent" style="color:var(--sky)">own data.</span></h2>
     <p class="lede">No menu buttons to build. No flow charts. Just your files —
       and an AI that reads them like your best staff member.</p>
@@ -1123,6 +704,7 @@ nav.main{transform:none}
       <div class="stat"><b>24×7</b><span>answers on your website, even when your shop is closed</span></div>
       <div class="stat"><b>1 line</b><span>of code puts the chat button on your website — no developer needed</span></div>
     </div>
+    <p class="stats-caption">See how it works<span aria-hidden="true">↓</span></p>
   </div>
 </section>
 
@@ -1130,6 +712,7 @@ nav.main{transform:none}
 <section id="how">
   <div class="wrap">
     <div class="center">
+      <p class="eyebrow">How it works</p>
       <h2>Data daalo. <span class="accent">Chatbot taiyaar.</span></h2>
       <p class="lede">Four simple pieces. No technical knowledge needed — if you can send a
         file on WhatsApp, you can set this up.</p>
@@ -1206,6 +789,7 @@ nav.main{transform:none}
 <section class="pale-sec" id="features">
   <div class="wrap">
     <div class="center">
+      <p class="eyebrow">The DocuChat suite</p>
       <h2>One chatbot. <span class="accent">Every counter.</span></h2>
       <p class="lede">Choose where your chatbot sits — website and Instagram today, WhatsApp coming soon.
         Channel choice is included in your plan, never charged separately.</p>
@@ -1279,6 +863,7 @@ nav.main{transform:none}
 <!-- ================= VIDEO ================= -->
 <section id="video">
   <div class="wrap center">
+    <p class="eyebrow">Watch it work</p>
     <h2>See DocuChat AI <span class="accent">in 22 seconds</span></h2>
     <p class="lede">Data in, question asked, answer out — exactly what your customers will see.
       Sample clinic data, real product flow.</p>
@@ -1304,6 +889,7 @@ nav.main{transform:none}
 <section class="pale-sec">
   <div class="wrap">
     <div class="center">
+      <p class="eyebrow">Customer journey</p>
       <h2>From signup to <span class="accent">first answer</span></h2>
       <p class="lede">Ten to fifteen minutes, once. After that, the chatbot works and you forget about it.</p>
     </div>
@@ -1345,6 +931,7 @@ nav.main{transform:none}
   <div class="wrap">
     <div class="signup-card">
       <div>
+        <p class="eyebrow">Start free</p>
         <h2>Start growing with your <span class="accent">AI chatbot</span> today</h2>
         <ul class="checks">
           <li>Create your account in minutes</li>
@@ -1372,6 +959,7 @@ nav.main{transform:none}
 <!-- ================= FEATURE TABS ================= -->
 <section class="pale-sec">
   <div class="wrap center">
+    <p class="eyebrow">Features</p>
     <h2>Everything a small business <span class="accent">actually needs</span></h2>
     <div class="tabs" id="tabs" role="tablist" aria-label="Features"></div>
     <div class="tab-panel" style="text-align:left">
@@ -1389,13 +977,14 @@ nav.main{transform:none}
 <section>
   <div class="wrap">
     <div class="center">
+      <p class="eyebrow">No fake reviews</p>
       <h2>We are new. <span class="accent">Judge us yourself.</span></h2>
       <p class="lede">Other sites show hundreds of logos and reviews. We would rather show you
         the product working and let your own data convince you.</p>
     </div>
     <div class="proof">
       <article class="proof-card dark-card">
-        <span class="big">Live demo</span>
+        <span class="big">Sample demo</span>
         <h3>Test it before you pay</h3>
         <p>Sign up free, add your real price list, and ask your chatbot the questions your
           customers ask every day. If the answers are wrong, do not pay us.</p>
@@ -1420,6 +1009,7 @@ nav.main{transform:none}
 <section class="pale-sec" id="pricing">
   <div class="wrap">
     <div class="center">
+      <p class="eyebrow">Pricing</p>
       <h2>Simple packets. <span class="accent">No surprises.</span></h2>
       <p class="lede">Pick a packet of questions, like a mobile recharge. Channel choice —
         website and Instagram today, WhatsApp coming soon — is included in every plan.</p>
@@ -1439,7 +1029,7 @@ nav.main{transform:none}
         <a class="btn btn-outline" href="/app.html">Start free</a>
       </article>
       <article class="price-card featured">
-        <h3>Growth ⭐ Best value</h3>
+        <h3>Growth ⭐ Most popular</h3>
         <p class="price">₹2,499<small> /month</small></p>
         <ul>
           <li>3,000 questions every month</li>
@@ -1470,6 +1060,7 @@ nav.main{transform:none}
 <!-- ================= FAQ ================= -->
 <section id="faq">
   <div class="wrap center">
+    <p class="eyebrow">FAQ</p>
     <h2>Questions, <span class="accent">answered straight</span></h2>
     <div class="faq" style="text-align:left">
       <details><summary>What exactly is DocuChat AI?</summary>
@@ -1518,6 +1109,7 @@ nav.main{transform:none}
 <section class="dark final">
   <img class="folder-bg" src="/folder.webp" alt="" aria-hidden="true" />
   <div class="wrap">
+    <p class="eyebrow">Ready when you are</p>
     <h2>Your customers are asking.<br /><span class="accent" style="color:var(--sky)">Let your data answer.</span></h2>
     <p class="lede">Ten minutes of setup. Then your business answers itself — day, night,
       and on your day off.</p>
@@ -1580,51 +1172,23 @@ nav.main{transform:none}
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* Mobile menu — poori screen, peeche dhundhla */
+  /* Mobile menu */
   var menuBtn = document.getElementById("menu-btn");
   var nav = document.getElementById("main-nav");
-  var navClose = document.getElementById("nav-close");
-  /* Header ke blur ki wajah se fixed menu header ke andar atak jata hai,
-     isliye chhoti screen par nav ko body mein le jao taaki poori screen mile */
-  var headerIn = document.querySelector(".header-in");
-  var headerCta = document.querySelector(".header-cta");
-  var menuMq = window.matchMedia("(max-width: 980px)");
-  function placeNav() {
-    if (menuMq.matches) { document.body.appendChild(nav); }
-    else { setMenu(false); headerIn.insertBefore(nav, headerCta); }
-  }
-  function setMenu(open) {
-    nav.classList.toggle("open", open);
-    document.body.classList.toggle("menu-open", open);
-    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-    if (open) { navClose.focus(); }
-  }
-  placeNav();
-  if (menuMq.addEventListener) { menuMq.addEventListener("change", placeNav); }
   menuBtn.addEventListener("click", function () {
-    setMenu(!nav.classList.contains("open"));
-  });
-  navClose.addEventListener("click", function () {
-    setMenu(false);
-    menuBtn.focus();
+    var open = nav.classList.toggle("open");
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
   });
   nav.addEventListener("click", function (e) {
-    if (e.target.closest("a")) { setMenu(false); }
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && nav.classList.contains("open")) {
-      setMenu(false);
-      menuBtn.focus();
-    }
+    if (e.target.tagName === "A") { nav.classList.remove("open"); menuBtn.setAttribute("aria-expanded", "false"); }
   });
 
-  /* Industries chips — static, no moving marquee (honest list, no fake logos) */
+  /* Industries marquee (honest list, no fake logos) */
   var industries = ["🏥 Clinics", "🦷 Dentists", "💇 Salons", "💊 Pharmacies", "🛍️ Shops",
     "🎓 Coaching", "🏋️ Gyms", "🍽️ Restaurants", "🔧 Repair services", "🏠 Real estate",
     "💍 Jewellers", "🚗 Car services"];
   var marquee = document.getElementById("marquee");
-  var chips = industries.map(function (s) {
+  var chips = industries.concat(industries).map(function (s) {
     return '<span class="chip">' + s + "</span>";
   }).join("");
   marquee.innerHTML = chips;
@@ -1671,17 +1235,25 @@ nav.main{transform:none}
   });
   showDemo("clinic");
 
-  /* Accordion + visual — changes only when the visitor taps */
+  /* Accordion + visual, gentle auto-rotate until the visitor interacts */
   var accItems = Array.prototype.slice.call(document.querySelectorAll(".acc-item"));
+  var accIndex = 0, accTimer = null;
   function openAcc(i) {
+    accIndex = i;
     accItems.forEach(function (item, j) {
       item.classList.toggle("open", j === i);
       document.getElementById(item.getAttribute("data-visual")).hidden = j !== i;
     });
   }
   accItems.forEach(function (item, i) {
-    item.querySelector(".acc-btn").addEventListener("click", function () { openAcc(i); });
+    item.querySelector(".acc-btn").addEventListener("click", function () {
+      openAcc(i);
+      if (accTimer) { clearInterval(accTimer); accTimer = null; }
+    });
   });
+  if (!reduced) {
+    accTimer = setInterval(function () { openAcc((accIndex + 1) % accItems.length); }, 5200);
+  }
 
   /* Journey steps + sticky phone */
   var phoneData = [
@@ -1726,14 +1298,22 @@ nav.main{transform:none}
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showStep(i); }
     });
   });
-  showStep(0); /* Journey sirf tap/click par badalta hai, scroll par khud nahi */
+  showStep(0);
+  if ("IntersectionObserver" in window && !reduced) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) showStep(Number(en.target.getAttribute("data-step")));
+      });
+    }, { rootMargin: "-40% 0px -40% 0px" });
+    steps.forEach(function (s) { io.observe(s); });
+  }
 
-  /* Feature tabs — changes only when the visitor taps */
+  /* Feature tabs, auto-rotate until interaction */
   var tabs = [
     ["Your data, your answers", "Upload PDF, Excel, Word or text. The AI reads your files and answers only from them — prices, timings, services, offers. Update a file and answers update with it.",
       '<div class="mock-row">📄<span>price-list.pdf<small>Updated today</small></span><span class="ok">✓</span></div><div class="mock-row">📊<span>timings.xlsx<small>Opening hours</small></span><span class="ok">✓</span></div>'],
     ["Website widget", "One line of code puts a chat button on your website. Customers ask in their own words — Hindi, Hinglish or English — and get a clear answer in seconds.",
-      '<div class="code-line">&lt;script src="…/widget.js"&gt;&lt;/script&gt;</div><div class="mock-row" style="margin-top:1rem">💬<span>Chat button live<small>Bottom corner of your site</small></span><span class="ok">On</span></div>'],
+      '<div class="code-line">&lt;script src="…/widget.js"&gt;&lt;/script&gt;</div><div class="mock-row" style="margin-top:1rem">💬<span>Chat button on your site<small>Bottom corner of your site</small></span><span class="ok">On</span></div>'],
     ["Question packet", "A fixed packet of questions every month, like a mobile recharge. No per-message confusion, no surprise bill at month end.",
       '<p class="muted" style="margin:0">Questions left</p><div class="big-num">742 <span style="font-size:1.1rem;color:var(--muted)">/ 1,000</span></div><div class="meter"><i style="width:74%"></i></div>'],
     ["Low-question alerts", "When 100 questions remain, your dashboard shows a clear warning and an email goes out. Add an extra packet in one tap — or do nothing, your choice.",
@@ -1750,44 +1330,28 @@ nav.main{transform:none}
       '<div class="mock-row">🧾<span>Forms · Broadcast · Catalogue<small>On the roadmap</small></span><span class="soon">Coming soon</span></div>']
   ];
   var tabsEl = document.getElementById("tabs");
-
+  var tabIndex = 0, tabTimer = null;
   tabsEl.innerHTML = tabs.map(function (t, i) {
     return '<button class="tab-btn" role="tab" data-tab="' + i + '">' +
       t[0].replace(/ — (coming soon|live)$/, "") + "</button>";
   }).join("");
   var tabBtns = Array.prototype.slice.call(tabsEl.querySelectorAll(".tab-btn"));
   function showTab(i) {
+    tabIndex = i;
     document.getElementById("tab-title").textContent = tabs[i][0];
     document.getElementById("tab-text").textContent = tabs[i][1];
     document.getElementById("tab-visual").innerHTML = tabs[i][2];
     tabBtns.forEach(function (b, j) { b.classList.toggle("active", j === i); });
-    if (!reduced && document.querySelector(".tab-panel").animate) {
-      document.querySelector(".tab-panel").animate(
-        [{ opacity: .35, transform: "scale(.97)" }, { opacity: 1, transform: "scale(1)" }],
-        { duration: 260, easing: "ease-out" });
-    }
   }
   tabBtns.forEach(function (b, i) {
-    b.addEventListener("click", function () { showTab(i); });
+    b.addEventListener("click", function () {
+      showTab(i);
+      if (tabTimer) { clearInterval(tabTimer); tabTimer = null; }
+    });
   });
   showTab(0);
-
-  /* Scroll reveal — sections ease in once, lightly */
-  if ("IntersectionObserver" in window && !reduced) {
-    document.documentElement.classList.add("js-reveal");
-    var revealEls = document.querySelectorAll(
-      ".band .wrap, .dark .wrap, #how .center, #features .center, .suite-card," +
-      " #video .wrap, .signup-card, .proof-card," +
-      " #pricing .center, .price-card, .price-note, #faq .center, .faq, .final .wrap");
-    var revealIO = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add("in"); revealIO.unobserve(en.target); }
-      });
-    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
-    revealEls.forEach(function (el) {
-      el.classList.add("reveal");
-      revealIO.observe(el);
-    });
+  if (!reduced) {
+    tabTimer = setInterval(function () { showTab((tabIndex + 1) % tabs.length); }, 4600);
   }
 
   /* Mobile sticky CTA hides near the final CTA and footer */
