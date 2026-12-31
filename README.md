@@ -27,9 +27,7 @@ Built by Junaid Saifi.
 ## SaaS (Phase 1)
 
 Businesses sign up at `/app.html`, add their data, and get a chatbot they can
-put on their website with one line (`public/widget.js`). WhatsApp and
-Instagram channels can be chosen in the dashboard; connecting them is
-Phase 2/3. Plans: Starter ₹1,499/month (1,000 questions), Growth ₹2,499
+put on their website with one line (`public/widget.js`). Plans: Starter ₹1,499/month (1,000 questions), Growth ₹2,499
 (3,000), Pro ₹3,999 (8,000). One-time setup ₹999, free for the first 5
 businesses. Free trial: 50 questions. Clients never see any API key —
 questions are counted against their packet in D1.
@@ -40,8 +38,27 @@ Secrets needed on Cloudflare Pages (production + preview):
 only when the Google secrets are set; redirect URI is
 `/api/auth/google/callback` on the same domain).
 
-Tests: `node test/saas.test.mjs` (35 checks, fake Gemini/Razorpay) and
-`node test/protection.test.mjs` (21 checks).
+Tests: `node test/saas.test.mjs` (35 checks, fake Gemini/Razorpay),
+`node test/protection.test.mjs` (21 checks), `node test/security.test.mjs`
+(39 attack checks), `node test/channels.test.mjs` (25 channel checks).
+
+## Channels (Phase 3 Instagram + Phase 4 WhatsApp)
+
+One Meta webhook for both: `GET/POST /api/webhooks/meta` (verify token
+handshake + `X-Hub-Signature-256` check; bad signature = no reply, no
+packet deduction). Customer DM/message goes through the same answer path
+as the website widget — packet counting, rate limit, repeat cache,
+off-topic strikes with owner number. Duplicate webhook retries are
+ignored by message id, so the packet is never cut twice. Channel access
+tokens are stored AES-GCM encrypted (`CHANNEL_ENCRYPTION_KEY`), never
+returned to the browser; one WhatsApp/Instagram account can connect to
+only one business. Dashboard Step 2 has connect/disconnect per channel.
+
+Extra secrets: `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`,
+`CHANNEL_ENCRYPTION_KEY`. Client accounts additionally need Meta App
+Review + Business Verification (Advanced Access); own/test accounts work
+with Standard Access. Privacy policy: `/privacy.html`, data deletion:
+`/data-deletion.html`.
 
 Load protection: one visitor can ask 10 questions/minute, then gets a
 "wait a minute" message. Repeat questions are answered from a 6-hour

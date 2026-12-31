@@ -151,6 +151,12 @@
   .badge.live{background:#dcf7e7;color:#0d6e38}
   .badge.soon{background:#fff3d6;color:#8a5b00}
   .badge.pop{background:var(--sky);color:var(--deep)}
+  .channel .conn{margin-top:1rem;border-top:1px solid var(--line);padding-top:1rem}
+  .channel .conn summary{cursor:pointer;font-weight:800;color:var(--royal);font-size:.94rem}
+  .channel .conn label{margin:.8rem 0 .3rem}
+  .channel .conn .btn{width:100%;margin-top:.9rem;min-height:48px}
+  .channel .conn-status{font-size:.92rem;color:var(--muted);margin:.7rem 0 0;line-height:1.55}
+  .channel .conn-status b{color:#0d6e38}
   .switch{position:relative;width:52px;height:30px;flex:none}
   .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:1}
   .switch i{position:absolute;inset:0;border-radius:99px;background:#cfd2ee;transition:.2s;pointer-events:none}
@@ -352,17 +358,37 @@
           </div>
           <div class="channel">
             <div class="ic">💬</div>
-            <h3>WhatsApp <span class="badge soon">Coming soon</span></h3>
-            <p>Customers message your WhatsApp number and get instant answers. Switch it on and we will connect it for you when it launches.</p>
+            <h3>WhatsApp <span class="badge soon" id="badge-whatsapp">Beta setup</span></h3>
+            <p>Customers message your WhatsApp number and get instant answers from your data, day and night.</p>
             <div class="switch-row"><span>Use on WhatsApp</span>
               <label class="switch"><input type="checkbox" id="ch-whatsapp" /><i></i></label></div>
+            <details class="conn" id="conn-whatsapp">
+              <summary>Connect WhatsApp</summary>
+              <label for="conn-whatsapp-id">WhatsApp phone number ID (from Meta)</label>
+              <input id="conn-whatsapp-id" type="text" autocomplete="off" placeholder="e.g. 123456789012345" />
+              <label for="conn-whatsapp-token">Access token</label>
+              <input id="conn-whatsapp-token" type="password" autocomplete="off" placeholder="Paste the token from Meta" />
+              <button class="btn" id="conn-whatsapp-btn" type="button">Connect WhatsApp</button>
+              <button class="btn ghost" id="disc-whatsapp-btn" type="button" hidden>Disconnect</button>
+              <p class="conn-status" id="conn-whatsapp-status">Not connected yet. Early access: our team helps you connect — the token is stored encrypted and never shown again.</p>
+            </details>
           </div>
           <div class="channel">
             <div class="ic">📸</div>
-            <h3>Instagram <span class="badge soon">Coming soon</span></h3>
-            <p>Instant answers in your Instagram DMs. Switch it on and we will connect it for you when it launches.</p>
+            <h3>Instagram <span class="badge soon" id="badge-instagram">Beta setup</span></h3>
+            <p>Instant answers in your Instagram DMs, from your data. Replies go within Meta's 24-hour window.</p>
             <div class="switch-row"><span>Use on Instagram</span>
               <label class="switch"><input type="checkbox" id="ch-instagram" /><i></i></label></div>
+            <details class="conn" id="conn-instagram">
+              <summary>Connect Instagram</summary>
+              <label for="conn-instagram-id">Instagram account ID (from Meta)</label>
+              <input id="conn-instagram-id" type="text" autocomplete="off" placeholder="e.g. 123456789012345" />
+              <label for="conn-instagram-token">Access token</label>
+              <input id="conn-instagram-token" type="password" autocomplete="off" placeholder="Paste the token from Meta" />
+              <button class="btn" id="conn-instagram-btn" type="button">Connect Instagram</button>
+              <button class="btn ghost" id="disc-instagram-btn" type="button" hidden>Disconnect</button>
+              <p class="conn-status" id="conn-instagram-status">Not connected yet. Early access: our team helps you connect — the token is stored encrypted and never shown again.</p>
+            </details>
           </div>
         </div>
         <p class="ok" id="ch-ok"></p>
@@ -433,7 +459,7 @@
     </div>
   </section>
 </main>
-<footer>Add your data. Your customers get answers. · <a href="/">DocuChat AI home</a></footer>
+<footer>Add your data. Your customers get answers. · <a href="/">DocuChat AI home</a> · <a href="/privacy.html">Privacy</a> · <a href="/data-deletion.html">Data deletion</a></footer>
 
 <script>
 (function () {
@@ -517,6 +543,7 @@
     $("snippet").textContent =
       '<script src="' + location.origin + '/widget.js" data-key="' + b.publicKey + '" async><\/script>';
     renderLowAlert(b);
+    loadChannels();
     if (!b.setupPaid) {
       $("plan-note").textContent =
         "One simple monthly price. A one-time setup fee of " + inr(config.setupFeePaise) +
@@ -564,9 +591,52 @@
           me.business = data.business;
           $("ch-ok").textContent = k === "website"
             ? "Saved."
-            : "Saved. We will connect " + k + " for you when it launches.";
+            : "Saved. Connect your " + k + " account below to switch it on.";
         })
         .catch(function (e) { $("ch-ok").textContent = e.message; });
+    });
+  });
+  function renderChannels(connected) {
+    ["whatsapp", "instagram"].forEach(function (k) {
+      var row = (connected || []).filter(function (c) { return c.channel === k; })[0];
+      var badge = $("badge-" + k), status = $("conn-" + k + "-status");
+      if (row) {
+        badge.textContent = "Connected"; badge.className = "badge live";
+        status.innerHTML = "<b>Connected</b> — account ending " + row.accountTail +
+          ". Customers get answers from your data.";
+        $("disc-" + k + "-btn").hidden = false;
+      } else {
+        badge.textContent = "Beta setup"; badge.className = "badge soon";
+        $("disc-" + k + "-btn").hidden = true;
+      }
+    });
+  }
+  function loadChannels() {
+    api("/api/business/channels").then(function (d) { renderChannels(d.connected); }).catch(function () {});
+  }
+  ["whatsapp", "instagram"].forEach(function (k) {
+    $("conn-" + k + "-btn").addEventListener("click", function () {
+      var btn = $("conn-" + k + "-btn");
+      btn.disabled = true;
+      api("/api/business/channels/connect", { method: "POST", body: JSON.stringify({
+        channel: k,
+        externalId: $("conn-" + k + "-id").value.trim(),
+        accessToken: $("conn-" + k + "-token").value.trim(),
+      }) }).then(function () {
+        $("conn-" + k + "-token").value = "";
+        $("ch-" + k).checked = true;
+        loadChannels();
+      }).catch(function (e) {
+        $("conn-" + k + "-status").textContent = e.message;
+      }).finally(function () { btn.disabled = false; });
+    });
+    $("disc-" + k + "-btn").addEventListener("click", function () {
+      api("/api/business/channels/disconnect", { method: "POST", body: JSON.stringify({ channel: k }) })
+        .then(function () {
+          $("ch-" + k).checked = false;
+          $("conn-" + k + "-status").textContent = "Disconnected. The stored token was deleted.";
+          loadChannels();
+        }).catch(function (e) { $("conn-" + k + "-status").textContent = e.message; });
     });
   });
   $("save-phone").addEventListener("click", function () {

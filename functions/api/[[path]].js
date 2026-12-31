@@ -1,6 +1,8 @@
 // DocuChat AI backend — Cloudflare Pages Functions.
 // Secrets (Cloudflare only, never in code): GEMINI_API_KEY,
-// RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET.
+// RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+// META_APP_SECRET, META_WEBHOOK_VERIFY_TOKEN, CHANNEL_ENCRYPTION_KEY
+// (Phase 3 Instagram + Phase 4 WhatsApp; channel tokens encrypted at rest).
 // Demo data lives with business_id NULL; every signed-up business is isolated.
 
 const MODEL = "gemini-3.5-flash-lite";
@@ -86,6 +88,8 @@ async function ensureTables(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS ask_log (business_id TEXT, visitor TEXT, kind TEXT, ts INTEGER)"),
     db.prepare("CREATE INDEX IF NOT EXISTS ask_log_idx ON ask_log (business_id, visitor, ts)"),
     db.prepare("CREATE TABLE IF NOT EXISTS answer_cache (business_id TEXT, q_hash TEXT, answer TEXT, created_at INTEGER, PRIMARY KEY (business_id, q_hash))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS channel_accounts (id TEXT PRIMARY KEY, business_id TEXT, channel TEXT, external_id TEXT, display_name TEXT, token_enc TEXT, created_at TEXT, UNIQUE(channel, external_id))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS processed_events (event_id TEXT PRIMARY KEY, channel TEXT, ts INTEGER)"),
   ]);
   const cols = (await db.prepare("PRAGMA table_info(documents)").all()).results || [];
   if (!cols.some((c) => c.name === "business_id")) {
@@ -109,6 +113,7 @@ async function ensureTables(db) {
     db.prepare("DELETE FROM auth_attempts WHERE ts < ?").bind(now - 86400000),
     db.prepare("DELETE FROM answer_cache WHERE created_at < ?").bind(now - CACHE_TTL_MS),
     db.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(new Date(now).toISOString()),
+    db.prepare("DELETE FROM processed_events WHERE ts < ?").bind(now - 7 * 86400000),
   ]).catch(() => {});
   })();
   return tablesReady;
@@ -370,7 +375,7 @@ async function refundQuestion(db, businessId) {
 }
 async function answerForBusiness(env, db, business, question, opts = {}) {
   const owner = !!opts.owner; // owner apna test kare to rukawat nahi
-  const visitor = owner ? "owner" : await sha256Hex(business.id + ":" + (opts.ip || "unknown"));
+  const visitor = owner ? "owner" : await sha256Hex(business.id + ":" + (opts.visitorKey || opts.ip || "unknown"));
   const leftNow = async () => {
     const f = await db.prepare("SELECT questions_limit, questions_used FROM businesses WHERE id = ?").bind(business.id).first();
     return Math.max(0, f.questions_limit - f.questions_used);
@@ -508,6 +513,105 @@ async function activatePlan(db, businessId, planKey) {
   ).bind(planKey, plan.questions, periodEnd, businessId).run();
 }
 
+// ---- Phase 3 Instagram + Phase 4 WhatsApp channels ----
+// Customer DM/message -> wahi answerForBusiness (packet, spam rok,
+// faltu par owner number). Webhook par Meta signature check zaroori hai;
+// bina signature koi jawab nahi, packet bhi nahi katega.
+const CHANNELS = ["whatsapp", "instagram"];
+async function channelKey(env) {
+  if (!env.CHANNEL_ENCRYPTION_KEY) return null;
+  const raw = await crypto.subtle.digest("SHA-256", enc.encode(env.CHANNEL_ENCRYPTION_KEY));
+  return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+async function encryptToken(env, token) {
+  const key = await channelKey(env);
+  if (!key) return null;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(token));
+  return b64(iv.buffer) + "." + b64(cipher);
+}
+async function decryptToken(env, stored) {
+  const key = await channelKey(env);
+  if (!key || !stored || !stored.includes(".")) return null;
+  const [ivB64, cipherB64] = stored.split(".");
+  try {
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: fromB64(ivB64) }, key, fromB64(cipherB64));
+    return new TextDecoder().decode(plain);
+  } catch { return null; }
+}
+async function sendChannelReply(env, account, to, text) {
+  const token = await decryptToken(env, account.token_enc);
+  if (!token) return false;
+  const bodyText = String(text || "").slice(0, 4000);
+  let res;
+  if (account.channel === "whatsapp") {
+    res = await fetch(`https://graph.facebook.com/v21.0/${account.external_id}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: bodyText } }),
+    }).catch(() => null);
+  } else {
+    res = await fetch(`https://graph.instagram.com/v21.0/${account.external_id}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ recipient: { id: to }, message: { text: bodyText } }),
+    }).catch(() => null);
+  }
+  return !!res?.ok;
+}
+async function handleChannelMessage(env, db, channel, externalId, senderId, eventId, text) {
+  // duplicate webhook retry: ek message ek hi baar, packet do baar nahi
+  const seen = await db.prepare(
+    "INSERT OR IGNORE INTO processed_events (event_id, channel, ts) VALUES (?, ?, ?)"
+  ).bind(`${channel}:${eventId}`, channel, Date.now()).run();
+  if ((seen?.meta?.changes || 0) === 0) return;
+  const account = await db.prepare(
+    "SELECT * FROM channel_accounts WHERE channel = ? AND external_id = ?"
+  ).bind(channel, externalId).first();
+  if (!account) return; // kisi business se juda hi nahi — chup raho
+  const business = await db.prepare("SELECT * FROM businesses WHERE id = ?").bind(account.business_id).first();
+  if (!business || !publicBusiness(business).channels[channel]) return; // channel band hai
+  const visitorKey = `${channel}:${senderId}`;
+  if (!text) {
+    // photo/voice par packet nahi katega; ghante mein 3 se zyada canned reply nahi
+    const visitor = await sha256Hex(business.id + ":" + visitorKey);
+    const recent = await db.prepare(
+      "SELECT COUNT(*) AS n FROM ask_log WHERE business_id = ? AND visitor = ? AND kind = 'channel_nontext' AND ts > ?"
+    ).bind(business.id, visitor, Date.now() - 3600000).first();
+    if ((recent?.n || 0) >= 3) return;
+    await logAsk(db, business.id, visitor, "channel_nontext");
+    await sendChannelReply(env, account, senderId,
+      withOwnerLine(business, "Please send your question as a text message, and I will answer right away."));
+    return;
+  }
+  const result = await answerForBusiness(env, db, business, text.slice(0, 1000), { visitorKey });
+  const answer = result.body?.answer || result.body?.error;
+  if (answer) await sendChannelReply(env, account, senderId, answer);
+}
+async function processMetaWebhook(env, db, payload) {
+  for (const entry of payload?.entry || []) {
+    // WhatsApp: entry[].changes[].value.messages[]
+    for (const change of entry?.changes || []) {
+      const value = change?.value || {};
+      const phoneId = String(value.metadata?.phone_number_id || "");
+      if (!phoneId) continue;
+      for (const msg of value.messages || []) {
+        if (!msg?.id || !msg?.from) continue;
+        await handleChannelMessage(env, db, "whatsapp", phoneId, String(msg.from),
+          String(msg.id), msg.type === "text" ? String(msg.text?.body || "") : "");
+      }
+    }
+    // Instagram: entry[].messaging[] (echo = apna bheja hua, ignore)
+    for (const event of entry?.messaging || []) {
+      const msg = event?.message;
+      if (!msg?.mid || msg.is_echo || !event?.sender?.id || !event?.recipient?.id) continue;
+      await handleChannelMessage(env, db, "instagram", String(event.recipient.id),
+        String(event.sender.id), String(msg.mid), String(msg.text || ""));
+    }
+  }
+}
+
 let statusCache = null;
 export async function onRequest(context) {
   const { request, env } = context;
@@ -521,7 +625,7 @@ export async function onRequest(context) {
       return new Response(null, { status: 204, headers: CORS });
     }
     // CSRF: widget ke alawa har badlaav wali request sirf apni site se aaye
-    if (method !== "GET" && !path.startsWith("/api/widget/")) {
+    if (method !== "GET" && !path.startsWith("/api/widget/") && !path.startsWith("/api/webhooks/")) {
       const origin = request.headers.get("Origin");
       if (origin && origin !== url.origin) return json({ error: "forbidden" }, 403);
       const len = Number(request.headers.get("Content-Length") || 0);
@@ -569,6 +673,32 @@ export async function onRequest(context) {
       return json({ answer });
     }
 
+    // Meta webhook (Instagram + WhatsApp dono yahi URL use karte hain)
+    if (path === "/api/webhooks/meta" && method === "GET") {
+      const mode = url.searchParams.get("hub.mode");
+      const token = url.searchParams.get("hub.verify_token") || "";
+      const challenge = url.searchParams.get("hub.challenge") || "";
+      if (mode === "subscribe" && env.META_WEBHOOK_VERIFY_TOKEN &&
+          safeEqual(token, env.META_WEBHOOK_VERIFY_TOKEN)) {
+        return new Response(challenge, { status: 200, headers: { "Content-Type": "text/plain" } });
+      }
+      return json({ error: "forbidden" }, 403);
+    }
+    if (path === "/api/webhooks/meta" && method === "POST") {
+      if (!env.META_APP_SECRET) return json({ error: "not set up" }, 503);
+      const raw = await request.text();
+      if (raw.length > 1024 * 1024) return json({ error: "too large" }, 413);
+      const signature = (request.headers.get("X-Hub-Signature-256") || "").replace(/^sha256=/, "");
+      const expected = await hmacHex(env.META_APP_SECRET, raw);
+      if (!signature || !safeEqual(expected, signature)) return json({ error: "bad signature" }, 403);
+      let payload = null;
+      try { payload = JSON.parse(raw); } catch { return json({ error: "bad json" }, 400); }
+      const work = processMetaWebhook(env, db, payload).catch(() => {});
+      if (typeof context.waitUntil === "function") context.waitUntil(work);
+      else await work;
+      return new Response("EVENT_RECEIVED", { status: 200, headers: { "Content-Type": "text/plain" } });
+    }
+
     if (path === "/api/config" && method === "GET") {
       return json({
         googleLogin: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
@@ -576,6 +706,7 @@ export async function onRequest(context) {
         razorpayKeyId: env.RAZORPAY_KEY_ID || null,
         plans: PLANS, topups: TOPUPS, setupFeePaise: SETUP_FEE_PAISE, trialQuestions: TRIAL_QUESTIONS,
         emailAlerts: !!(env.RESEND_API_KEY && env.EMAIL_FROM),
+        metaWebhook: !!(env.META_APP_SECRET && env.META_WEBHOOK_VERIFY_TOKEN && env.CHANNEL_ENCRYPTION_KEY),
       });
     }
 
@@ -731,6 +862,54 @@ export async function onRequest(context) {
       await db.prepare("UPDATE businesses SET name = ?, channels = ?, contact_phone = ? WHERE id = ?")
         .bind(name, JSON.stringify(channels), phone, business.id).run();
       return json({ ok: true, business: publicBusiness(await businessOf(db, user.id)) });
+    }
+    if (path === "/api/business/channels" && method === "GET") {
+      const rows = (await db.prepare(
+        "SELECT channel, external_id, display_name, created_at FROM channel_accounts WHERE business_id = ?"
+      ).bind(business.id).all()).results || [];
+      return json({ connected: rows.map((r) => ({
+        channel: r.channel, displayName: r.display_name || "",
+        accountTail: String(r.external_id).slice(-4), connectedAt: r.created_at,
+      })) });
+    }
+    if (path === "/api/business/channels/connect" && method === "POST") {
+      const b = await body();
+      const channel = String(b.channel || "");
+      const externalId = String(b.externalId || "").trim();
+      const token = String(b.accessToken || "").trim();
+      if (!CHANNELS.includes(channel)) return json({ error: "Please choose WhatsApp or Instagram." }, 400);
+      if (!/^[A-Za-z0-9_-]{5,40}$/.test(externalId)) return json({ error: "Account ID looks wrong." }, 400);
+      if (token.length < 20 || token.length > 600) return json({ error: "Access token looks wrong." }, 400);
+      if (!env.CHANNEL_ENCRYPTION_KEY) {
+        return json({ error: "Channel setup is not switched on yet. Please contact us." }, 503);
+      }
+      const existing = await db.prepare(
+        "SELECT business_id FROM channel_accounts WHERE channel = ? AND external_id = ?"
+      ).bind(channel, externalId).first();
+      if (existing && existing.business_id !== business.id) {
+        return json({ error: "This account is already connected to another business." }, 409);
+      }
+      const tokenEnc = await encryptToken(env, token);
+      if (!tokenEnc) return json({ error: "Channel setup is not switched on yet. Please contact us." }, 503);
+      await db.prepare(
+        "INSERT INTO channel_accounts (id, business_id, channel, external_id, display_name, token_enc, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) " +
+        "ON CONFLICT(channel, external_id) DO UPDATE SET token_enc = excluded.token_enc, display_name = excluded.display_name"
+      ).bind(uid(), business.id, channel, externalId,
+        String(b.displayName || "").slice(0, 80), tokenEnc, new Date().toISOString()).run();
+      const channels = { ...publicBusiness(business).channels, [channel]: true };
+      await db.prepare("UPDATE businesses SET channels = ? WHERE id = ?")
+        .bind(JSON.stringify(channels), business.id).run();
+      return json({ ok: true, channel, accountTail: externalId.slice(-4) });
+    }
+    if (path === "/api/business/channels/disconnect" && method === "POST") {
+      const channel = String((await body()).channel || "");
+      if (!CHANNELS.includes(channel)) return json({ error: "Please choose WhatsApp or Instagram." }, 400);
+      await db.prepare("DELETE FROM channel_accounts WHERE business_id = ? AND channel = ?")
+        .bind(business.id, channel).run();
+      const channels = { ...publicBusiness(business).channels, [channel]: false };
+      await db.prepare("UPDATE businesses SET channels = ? WHERE id = ?")
+        .bind(JSON.stringify(channels), business.id).run();
+      return json({ ok: true, channel });
     }
     if (path === "/api/business/documents" && method === "GET") {
       return json({ docs: await getDocuments(db, business.id) });
