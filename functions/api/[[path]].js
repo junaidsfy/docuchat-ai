@@ -246,9 +246,9 @@ async function askGemini(env, question, context) {
 async function askOpenAIStyle(env, provider, question, context) {
   const cfg = provider === "groq"
     ? { url: "https://api.groq.com/openai/v1/chat/completions", key: env.GROQ_API_KEY,
-        model: env.GROQ_MODEL || "llama-3.3-70b-versatile", headers: {} }
+        model: env.GROQ_MODEL || "openai/gpt-oss-120b", headers: {} }
     : { url: "https://openrouter.ai/api/v1/chat/completions", key: env.OPENROUTER_API_KEY,
-        model: env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct:free",
+        model: env.OPENROUTER_MODEL || "openrouter/free",
         headers: { "HTTP-Referer": "https://saas-phase1.docuchat-ai-junaid.pages.dev", "X-Title": "DocuChat AI" } };
   const res = await fetch(cfg.url, {
     method: "POST",
