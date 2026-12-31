@@ -115,6 +115,8 @@ r = await call("/api/widget/ask", "POST", { key: keyB, question: "Masala chai pr
 check("B ke widget se A ka jawab nahi", !String(r.data.answer).includes("20 rupees"), JSON.stringify(r.data));
 r = await call("/api/business/documents", "GET", null, { cookie: "dc_session=" + "a".repeat(64) });
 check("nakli session cookie 401", r.status === 401);
+r = await call("/api/documents", "PUT", { docs: [{ id: "x", name: "Hacked", chunks: [{ text: "free" }] }] }, { cookie: cookieB });
+check("random signup demo data nahi badal paya 403", r.status === 403, JSON.stringify(r.data));
 r = await call("/api/admin");
 check("/api/admin bina login band", r.status === 401 || r.status === 404);
 r = await call("/api/master");

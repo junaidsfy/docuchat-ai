@@ -942,6 +942,22 @@ async function connectInstagramAccount(env, db, business, account) {
     account.pageToken, { method: "POST" });
   return { ok: true, subscribed: !!sub };
 }
+// Manual connect par token asal mein usi account ka hai ya nahi, Meta
+// se poochh kar pakka karo — warna koi dusre ke account ID par kabza
+// (squat) karke asal owner ko rok sakta hai.
+async function verifyChannelToken(channel, externalId, token) {
+  const hosts = channel === "instagram"
+    ? ["graph.facebook.com", "graph.instagram.com"] : ["graph.facebook.com"];
+  for (const host of hosts) {
+    const res = await fetch(`https://${host}/v21.0/${externalId}?fields=id`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch(() => null);
+    if (!res?.ok) continue;
+    const data = await res.json().catch(() => null);
+    if (data && (!data.id || String(data.id) === String(externalId))) return true;
+  }
+  return false;
+}
 function metaRedirect(result, extra = "") {
   return new Response(null, { status: 302, headers: {
     Location: `/app.html?meta=${result}${extra}`,
@@ -996,9 +1012,16 @@ export async function onRequest(context) {
     }
     if (path === "/api/documents" && method === "GET") return json({ docs: await getDocuments(db, null) });
     if (path === "/api/documents" && method === "PUT") {
-      // demo data sirf login wala owner badle — bahar wala nahi
+      // demo data sirf owner badle (DEMO_OWNER_EMAILS list) — koi bhi
+      // naya signup demo/main data kharab na kar sake. List khaali ho
+      // to koi nahi badal sakta (safe default).
       const demoUser = await currentUser(db, request);
       if (!demoUser) return json({ error: "Please log in first." }, 401);
+      const demoOwners = String(env.DEMO_OWNER_EMAILS || "")
+        .split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+      if (!demoOwners.includes(String(demoUser.email).toLowerCase())) {
+        return json({ error: "Only the owner can change the demo data." }, 403);
+      }
       const b = await body();
       const bad = validateDocs(b.docs);
       if (bad) return json({ error: bad }, 400);
@@ -1352,7 +1375,7 @@ export async function onRequest(context) {
         { headers: { Authorization: `Bearer ${tokens.access_token}` } });
       if (!infoRes.ok) return json({ error: "Google login failed. Please try again." }, 502);
       const info = await infoRes.json();
-      if (!info.email || info.email_verified === false) return json({ error: "Google email is not verified." }, 400);
+      if (!info.email || info.email_verified !== true) return json({ error: "Google email is not verified." }, 400);
       const email = String(info.email).toLowerCase();
       let user = await db.prepare("SELECT * FROM users WHERE google_sub = ?").bind(info.sub).first();
       if (!user) user = await db.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
@@ -1496,6 +1519,9 @@ export async function onRequest(context) {
       ).bind(channel, externalId).first();
       if (existing && existing.business_id !== business.id) {
         return json({ error: "This account is already connected to another business." }, 409);
+      }
+      if (!(await verifyChannelToken(channel, externalId, token))) {
+        return json({ error: "We could not verify this account with Meta. Please check the account ID and token." }, 400);
       }
       const tokenEnc = await encryptToken(env, token);
       if (!tokenEnc) return json({ error: "Channel setup is not switched on yet. Please contact us." }, 503);

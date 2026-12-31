@@ -28,6 +28,13 @@ globalThis.fetch = async (url, opts = {}) => {
     return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: answer }] } }] }) };
   }
   if (u.includes("graph.facebook.com") || u.includes("graph.instagram.com")) {
+    if (!opts.body) { // token verify GET
+      if (String(opts.headers.Authorization).includes("bad-token")) {
+        return { ok: false, status: 401, json: async () => ({ error: { code: 190 } }) };
+      }
+      const id = u.split("/v21.0/")[1].split("?")[0];
+      return { ok: true, json: async () => ({ id }) };
+    }
     const body = JSON.parse(opts.body);
     if (body.status === "read") return { ok: true, json: async () => ({ success: true }) };
     sent.push({ url: u, auth: opts.headers.Authorization, body });
@@ -107,6 +114,9 @@ const cookieB = r.cookie;
 r = await call("/api/business/channels/connect", "POST",
   { channel: "whatsapp", externalId: "111222333444555", accessToken: "EAAG-stolen-token-1234567890" }, cookieB);
 check("hijack blocked 409", r.status === 409, JSON.stringify(r.data));
+r = await call("/api/business/channels/connect", "POST",
+  { channel: "instagram", externalId: "555444333222111", accessToken: "bad-token-squat-1234567890" }, cookieB);
+check("bina verify token squat block 400", r.status === 400, JSON.stringify(r.data));
 
 // webhook verify handshake
 r = await call("/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=test-verify-token&hub.challenge=CH42");

@@ -7,9 +7,8 @@
 <meta name="description" content="DocuChat AI dashboard — add your business data, get your chatbot, and put it on your website, WhatsApp, or Instagram." />
 <link rel="icon" href="/folder.webp" />
 <title>DocuChat AI — Dashboard</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.13.1/mammoth.browser.min.js" integrity="sha512-vvC1pcILvCPi0Xp3vSFR6xR1+Dy9X9fLlxDpGb/nZEF0kgWDmIOhD67Q8bUVaIithrQc1Pwm9bBe9ZLMWazrWg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
   :root{
     --blue:#1b1668; --deep:#100c42; --royal:#2a2190; --bright:#3d31c9;
@@ -969,9 +968,16 @@
       }).catch(function () { $("data-err").textContent = "Could not open “" + file.name + "”."; });
   }
   function readPdf(file) {
-    if (!window.pdfjsLib) { $("data-err").textContent = "The PDF reader did not load — check your connection and refresh, or paste the text instead."; return; }
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    file.arrayBuffer().then(function (buf) { return window.pdfjsLib.getDocument({ data: buf }).promise; })
+    // pdf.js 4.2.67 (purane 3.x ki kamzori theek wali), sirf zaroorat par load
+    Promise.all([
+      import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.min.mjs"),
+      file.arrayBuffer(),
+    ]).then(function (parts) {
+      var pdfjsLib = parts[0], buf = parts[1];
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.worker.min.mjs";
+      return pdfjsLib.getDocument({ data: buf }).promise;
+    })
       .then(function (pdf) {
         var segments = [], chain = Promise.resolve();
         for (var p = 1; p <= pdf.numPages; p++) {

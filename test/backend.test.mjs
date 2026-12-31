@@ -27,7 +27,7 @@ globalThis.fetch = async (url, opts) => {
   }
   return { ok: true, json: async () => ({}) };
 };
-const env = { DB, GEMINI_API_KEY: "test-key-not-real" };
+const env = { DB, GEMINI_API_KEY: "test-key", DEMO_OWNER_EMAILS: "owner@example.com" };
 const req = (path, method = "GET", body, cookie) => ({
   request: new Request("https://x" + path, {
     method,
