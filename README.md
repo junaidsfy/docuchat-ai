@@ -54,6 +54,8 @@ tokens are stored AES-GCM encrypted (`CHANNEL_ENCRYPTION_KEY`), never
 returned to the browser; one WhatsApp/Instagram account can connect to
 only one business. Dashboard Step 2 has connect/disconnect per channel.
 
+Meta app setup: Callback URL `/api/webhooks/meta`, Redirect URL
+`/api/auth/meta/callback` (same preview/production domain).
 Extra secrets: `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`,
 `CHANNEL_ENCRYPTION_KEY`. Client accounts additionally need Meta App
 Review + Business Verification (Advanced Access); own/test accounts work

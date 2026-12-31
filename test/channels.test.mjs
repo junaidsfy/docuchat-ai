@@ -112,6 +112,12 @@ check("webhook verify ok", r.status === 200 && r.text === "CH42", r.text);
 r = await call("/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=CH42");
 check("webhook verify bad token 403", r.status === 403);
 
+// Meta OAuth redirect page: code reflect nahi hota
+r = await call("/api/auth/meta/callback?code=SECRETCODE123");
+check("meta callback 200, no code reflected", r.status === 200 && !r.text.includes("SECRETCODE123"), r.text);
+r = await call("/api/auth/meta/callback?error=access_denied");
+check("meta callback error 400", r.status === 400);
+
 // galat signature: koi jawab nahi
 sent.length = 0;
 r = await webhook(waPayload("wamid.bad", "919999999999", "masala chai price?"), "sha256=deadbeef");

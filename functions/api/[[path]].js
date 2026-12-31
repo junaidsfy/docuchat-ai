@@ -769,6 +769,25 @@ export async function onRequest(context) {
       return json({ user: { email: user.email, name: user.name }, business: pub });
     }
 
+    // Meta (Instagram/WhatsApp) OAuth redirect — Meta app setup mein yahi
+    // Redirect URL lagta hai. Code yahan reflect/store nahi hota; asal
+    // channel connect dashboard Step 2 se hota hai.
+    if (path === "/api/auth/meta/callback" && method === "GET") {
+      const failed = url.searchParams.has("error");
+      const title = failed ? "Meta connection nahi hua" : "Meta se wapas aa gaye";
+      const bodyText = failed
+        ? "Connection adhoora reh gaya. Dashboard par jaakar dobara try karo."
+        : "Ab apne DocuChat dashboard par jaakar channel connect pura karo.";
+      return new Response(
+        `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
+        `<meta name="viewport" content="width=device-width, initial-scale=1">` +
+        `<title>${title} — DocuChat AI</title></head>` +
+        `<body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 20px">` +
+        `<h1>${title}</h1><p>${bodyText}</p>` +
+        `<p><a href="/app.html">Dashboard kholo</a></p></body></html>`,
+        { status: failed ? 400 : 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    }
+
     if (path === "/api/auth/google" && method === "GET") {
       if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return json({ error: "Google login is not set up yet." }, 503);
       const state = randomHex(16);
