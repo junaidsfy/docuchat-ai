@@ -64,32 +64,45 @@ nav.main a:hover{color:var(--ink)}
 
 /* ---------- Hero ---------- */
 .hero{background:
-  radial-gradient(ellipse 55% 42% at 50% 26%,rgba(196,181,253,.30) 0%,rgba(221,214,254,.14) 45%,rgba(255,255,255,0) 72%),
-  linear-gradient(180deg,#ffffff 0%,#fbfaff 55%,#f6f4ff 100%);
-  padding-top:clamp(2.8rem,4.5vw,3.8rem);padding-bottom:clamp(3.5rem,7vw,5.5rem);
+  radial-gradient(ellipse 62% 46% at 50% 30%,rgba(196,181,253,.34) 0%,rgba(221,214,254,.18) 42%,rgba(255,255,255,0) 72%),
+  linear-gradient(180deg,#fdfdff 0%,#f7f6ff 58%,var(--cream) 100%);
+  padding-top:clamp(3.5rem,7vw,6rem);padding-bottom:clamp(3.5rem,7vw,5.5rem);
   position:relative;overflow:hidden;isolation:isolate}
 .hero .wrap{position:relative;z-index:2}
-.hero h1{font-size:clamp(2.7rem,5.1vw,4.25rem)}
-.hero .lede{max-width:34rem;font-size:clamp(1rem,1.35vw,1.12rem)}
-/* Reference image jaise folder: har folder ka apna face/angle, exact jagah,
-   kinare wale screen se kate hue, hawa mein dheere tairte hue. Blur nahi. */
-.hero-folders{position:absolute;top:0;left:50%;transform:translateX(-50%);
-  width:min(100%,1600px);aspect-ratio:1250/580;z-index:1;pointer-events:none}
-.hero-folders img{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);
-  width:calc(var(--w)*1%);height:auto;
-  filter:drop-shadow(0 10px 14px rgba(16,12,66,.16));
+/* Bikhre hue neele folder, hawa/space mein dheere tairte hue (screenshot jaisa) */
+.hero-folders{position:absolute;inset:0;z-index:1;pointer-events:none;
+  font-size:clamp(6px,1.02vw,13px)}
+.hero-folders img{position:absolute;left:var(--x);top:var(--y);width:calc(var(--s)*1em);
+  opacity:var(--o,.96);
+  filter:blur(var(--b,0px)) drop-shadow(0 16px 20px rgba(16,12,66,.24));
   animation:folder-float var(--d,7s) ease-in-out var(--delay,0s) infinite alternate;
   will-change:transform}
+/* Folder se bahar nikalti safed document sheet */
+.hero-folders .sheet{position:absolute;left:var(--x);top:var(--y);
+  width:calc(var(--s)*.72em);height:calc(var(--s)*.92em);opacity:var(--o,.95);
+  background:
+    repeating-linear-gradient(180deg,transparent 0 18%,rgba(61,49,201,.42) 18% 21%,transparent 21% 34%),
+    linear-gradient(155deg,#fff 55%,#e9eaff);
+  background-size:72% 100%,100% 100%;background-position:50% 0,0 0;background-repeat:no-repeat;
+  border:1px solid rgba(23,20,61,.2);border-radius:.45em;
+  box-shadow:0 16px 30px rgba(16,12,66,.26);
+  filter:blur(var(--b,0px));
+  animation:folder-float var(--d,8s) ease-in-out var(--delay,0s) infinite alternate;
+  will-change:transform}
+.hero-folders .sheet::after{content:"";position:absolute;top:0;right:0;
+  border-style:solid;border-width:0 calc(var(--s)*.22em) calc(var(--s)*.22em) 0;
+  border-color:transparent rgba(167,139,250,.45) transparent transparent;
+  border-top-right-radius:.45em}
 @keyframes folder-float{
-  from{transform:translate3d(0,0,0) rotate(0deg)}
-  to{transform:translate3d(var(--dx,8px),var(--dy,-14px),0) rotate(var(--r,2deg))}}
+  from{transform:translate3d(0,0,0) rotate(var(--r,0deg))}
+  to{transform:translate3d(var(--dx,10px),var(--dy,-16px),0) rotate(calc(var(--r,0deg) + 7deg))}}
 .hero-cta{display:flex;flex-wrap:wrap;gap:.9rem;justify-content:center;margin-top:2.3rem}
 .trust{display:flex;flex-wrap:wrap;gap:.6rem 2rem;justify-content:center;margin-top:1.6rem;
   color:var(--muted);font-weight:600;font-size:.96rem}
 .trust span::before{content:"✓ ";color:var(--green);font-weight:800}
 
 /* Hero demo panel */
-.demo-panel{margin:2.9rem auto 0;max-width:900px;background:#fff;border:1px solid var(--line);border-radius:36px;
+.demo-panel{margin-top:3.4rem;background:#fff;border:1px solid var(--line);border-radius:36px;
   box-shadow:0 34px 80px rgba(16,12,66,.14);display:grid;grid-template-columns:340px 1fr;overflow:hidden;text-align:left}
 .demo-list{padding:1.6rem;border-right:1px solid var(--line);background:var(--pale2)}
 .demo-list h3{margin:.2rem 0 1.1rem;font-size:1.05rem}
@@ -294,6 +307,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   .stats,.proof,.price-grid{grid-template-columns:1fr}
   .price-card.featured{transform:none}
   .footer-grid{grid-template-columns:1fr 1fr}
+  .hero-folders{font-size:8px}
 }
 .split>*,.tab-panel>*,.suite>*,.journey>*,.demo-panel>*,.signup-card>*,.price-grid>*,.proof>*{min-width:0}
 .msg{overflow-wrap:anywhere}
@@ -336,9 +350,12 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
 
   /* Hero */
   .hero{padding-top:2.6rem;padding-bottom:3rem}
-  .hero-folders{width:100%;aspect-ratio:auto;height:640px}
-  .hero-folders img{width:calc(var(--w)*1.65%);opacity:.82}
-  .hero-folders .m-hide{display:none}
+  .hero-folders{font-size:5.5px}
+  .hero-folders img:nth-of-type(3n),.hero-folders img:nth-of-type(1),
+  .hero-folders img:nth-of-type(9){display:none}
+  .hero-folders img{opacity:.75}
+  .hero-folders .sheet:nth-of-type(2n){display:none}
+  .hero-folders .sheet{opacity:.8}
   .hero .eyebrow{font-size:10.5px;padding-inline:.7rem}
   .hero .lede{max-width:21rem}
   .hero-cta{flex-direction:column;flex-wrap:nowrap;gap:12px;margin-top:1.7rem}
@@ -523,7 +540,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .marquee{animation:none;flex-wrap:wrap;width:auto;justify-content:center}
-  .hero-folders img{animation:none}
+  .hero-folders img,.hero-folders .sheet{animation:none}
   .btn{transition:none}
 }
 </style>
@@ -550,36 +567,32 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
 <!-- ================= HERO ================= -->
 <section class="hero">
   <div class="hero-folders" aria-hidden="true">
-    <img src="/hero/f01.webp" alt="" loading="eager" decoding="async" style="--x:3.2;--y:3.62;--w:10.08;--r:-2deg;--d:6.0s;--delay:0.0s;--dx:-8px;--dy:-12px" />
-    <img class="m-hide" src="/hero/f02.webp" alt="" loading="eager" decoding="async" style="--x:13.36;--y:1.21;--w:4.24;--r:2deg;--d:6.9s;--delay:-0.8s;--dx:8px;--dy:-16px" />
-    <img class="m-hide" src="/hero/f03.webp" alt="" loading="eager" decoding="async" style="--x:15.76;--y:11.55;--w:3.44;--r:-2deg;--d:7.8s;--delay:-1.6s;--dx:-8px;--dy:-20px" />
-    <img class="m-hide" src="/hero/f04.webp" alt="" loading="eager" decoding="async" style="--x:22.16;--y:6.72;--w:8.48;--r:2deg;--d:8.7s;--delay:-2.4s;--dx:8px;--dy:-12px" />
-    <img src="/hero/p01.webp" alt="" loading="eager" decoding="async" style="--x:17.76;--y:18.79;--w:6.48;--r:-2deg;--d:9.6s;--delay:-3.2s;--dx:-8px;--dy:-16px" />
-    <img src="/hero/f05.webp" alt="" loading="eager" decoding="async" style="--x:10.4;--y:23.97;--w:10.08;--r:2deg;--d:6.0s;--delay:-4.0s;--dx:8px;--dy:-20px" />
-    <img class="m-hide" src="/hero/f07.webp" alt="" loading="eager" decoding="async" style="--x:0;--y:34.66;--w:6.08;--r:2deg;--d:7.8s;--delay:0.0s;--dx:8px;--dy:-16px" />
-    <img class="m-hide" src="/hero/f08.webp" alt="" loading="eager" decoding="async" style="--x:8.32;--y:44.31;--w:4.32;--r:-2deg;--d:8.7s;--delay:-0.8s;--dx:-8px;--dy:-20px" />
-    <img class="m-hide" src="/hero/f09.webp" alt="" loading="eager" decoding="async" style="--x:21.92;--y:45.52;--w:6.72;--r:2deg;--d:9.6s;--delay:-1.6s;--dx:8px;--dy:-12px" />
-    <img class="m-hide" src="/hero/p02.webp" alt="" loading="eager" decoding="async" style="--x:2.16;--y:53.62;--w:4.88;--r:-2deg;--d:6.0s;--delay:-2.4s;--dx:-8px;--dy:-16px" />
-    <img src="/hero/f10.webp" alt="" loading="eager" decoding="async" style="--x:10.4;--y:50.69;--w:10.4;--r:2deg;--d:6.9s;--delay:-3.2s;--dx:8px;--dy:-20px" />
-    <img class="m-hide" src="/hero/f11.webp" alt="" loading="eager" decoding="async" style="--x:3.36;--y:61.55;--w:5.12;--r:-2deg;--d:7.8s;--delay:-4.0s;--dx:-8px;--dy:-12px" />
-    <img src="/hero/f12.webp" alt="" loading="eager" decoding="async" style="--x:0;--y:75.34;--w:12.8;--r:2deg;--d:8.7s;--delay:-4.8s;--dx:8px;--dy:-16px" />
-    <img class="m-hide" src="/hero/f13.webp" alt="" loading="eager" decoding="async" style="--x:15.52;--y:81.21;--w:5.28;--r:-2deg;--d:9.6s;--delay:0.0s;--dx:-8px;--dy:-20px" />
-    <img class="m-hide" src="/hero/f14.webp" alt="" loading="eager" decoding="async" style="--x:70.96;--y:3.62;--w:7.12;--r:2deg;--d:6.0s;--delay:-0.8s;--dx:8px;--dy:-12px" />
-    <img class="m-hide" src="/hero/f15.webp" alt="" loading="eager" decoding="async" style="--x:82.96;--y:8.45;--w:3.92;--r:-2deg;--d:6.9s;--delay:-1.6s;--dx:-8px;--dy:-16px" />
-    <img src="/hero/f16.webp" alt="" loading="eager" decoding="async" style="--x:89.6;--y:2.93;--w:9.6;--r:2deg;--d:7.8s;--delay:-2.4s;--dx:8px;--dy:-20px" />
-    <img class="m-hide" src="/hero/p03.webp" alt="" loading="eager" decoding="async" style="--x:77.92;--y:17.93;--w:6.56;--r:-2deg;--d:8.7s;--delay:-3.2s;--dx:-8px;--dy:-12px" />
-    <img src="/hero/p04.webp" alt="" loading="eager" decoding="async" style="--x:83.36;--y:13.97;--w:5.44;--r:2deg;--d:9.6s;--delay:-4.0s;--dx:8px;--dy:-16px" />
-    <img class="m-hide" src="/hero/f17.webp" alt="" loading="eager" decoding="async" style="--x:71.2;--y:25.69;--w:4.8;--r:-2deg;--d:6.0s;--delay:-4.8s;--dx:-8px;--dy:-20px" />
-    <img src="/hero/f18.webp" alt="" loading="eager" decoding="async" style="--x:82.4;--y:24.83;--w:9.6;--r:2deg;--d:6.9s;--delay:0.0s;--dx:8px;--dy:-12px" />
-    <img class="m-hide" src="/hero/f26.webp" alt="" loading="eager" decoding="async" style="--x:93.92;--y:28.28;--w:4.16;--r:-2deg;--d:7.8s;--delay:-0.8s;--dx:-8px;--dy:-16px" />
-    <img class="m-hide" src="/hero/f19.webp" alt="" loading="eager" decoding="async" style="--x:93.12;--y:33.45;--w:6.56;--r:2deg;--d:8.7s;--delay:-1.6s;--dx:8px;--dy:-20px" />
-    <img class="m-hide" src="/hero/f20.webp" alt="" loading="eager" decoding="async" style="--x:79.2;--y:33.97;--w:4.48;--r:-2deg;--d:9.6s;--delay:-2.4s;--dx:-8px;--dy:-12px" />
-    <img src="/hero/f21.webp" alt="" loading="eager" decoding="async" style="--x:73.6;--y:45.0;--w:8.8;--r:2deg;--d:6.0s;--delay:-3.2s;--dx:8px;--dy:-16px" />
-    <img class="m-hide" src="/hero/p05.webp" alt="" loading="eager" decoding="async" style="--x:82.4;--y:54.66;--w:5.6;--r:-2deg;--d:6.9s;--delay:-4.0s;--dx:-8px;--dy:-20px" />
-    <img class="m-hide" src="/hero/f22.webp" alt="" loading="eager" decoding="async" style="--x:81.92;--y:63.97;--w:8.96;--r:2deg;--d:7.8s;--delay:-4.8s;--dx:8px;--dy:-12px" />
-    <img class="m-hide" src="/hero/f23.webp" alt="" loading="eager" decoding="async" style="--x:93.36;--y:62.76;--w:4.48;--r:-2deg;--d:8.7s;--delay:0.0s;--dx:-8px;--dy:-16px" />
-    <img class="m-hide" src="/hero/f24.webp" alt="" loading="eager" decoding="async" style="--x:78.96;--y:81.72;--w:5.04;--r:2deg;--d:9.6s;--delay:-0.8s;--dx:8px;--dy:-20px" />
-    <img src="/hero/f25.webp" alt="" loading="eager" decoding="async" style="--x:90.72;--y:75.34;--w:8.96;--r:-2deg;--d:6.0s;--delay:-1.6s;--dx:-8px;--dy:-12px" />
+    <img src="/folder.webp" alt="" style="--x:1.5%;--y:6%;--s:9.5;--r:-10deg;--d:7.5s;--delay:-1s;--dx:12px;--dy:-18px;--o:0.96" />
+    <img src="/folder.webp" alt="" style="--x:11%;--y:24%;--s:4.6;--r:8deg;--d:6s;--delay:-3s;--dx:-10px;--dy:-14px;--o:0.9;--b:.7px" />
+    <img src="/folder.webp" alt="" style="--x:2.5%;--y:40%;--s:10;--r:7deg;--d:8.5s;--delay:-2s;--dx:14px;--dy:-20px;--o:0.96" />
+    <img src="/folder.webp" alt="" style="--x:13%;--y:56%;--s:3.6;--r:-14deg;--d:5.5s;--delay:-4s;--dx:-8px;--dy:-12px;--o:0.85;--b:1.4px" />
+    <img src="/folder.webp" alt="" style="--x:1%;--y:64%;--s:7.6;--r:-12deg;--d:7s;--delay:-5s;--dx:10px;--dy:-16px;--o:0.94" />
+    <img src="/folder.webp" alt="" style="--x:7%;--y:82%;--s:10.5;--r:9deg;--d:9s;--delay:-1.5s;--dx:-14px;--dy:-18px;--o:0.96" />
+    <img src="/folder.webp" alt="" style="--x:15.5%;--y:10%;--s:3;--r:14deg;--d:5s;--delay:-2.5s;--dx:8px;--dy:-10px;--o:0.8;--b:2.2px" />
+    <img src="/folder.webp" alt="" style="--x:18%;--y:72%;--s:4.2;--r:-8deg;--d:6.5s;--delay:-3.5s;--dx:12px;--dy:-14px;--o:0.88;--b:.7px" />
+    <img src="/folder.webp" alt="" style="--x:89%;--y:4%;--s:8.6;--r:11deg;--d:7.8s;--delay:-2s;--dx:-12px;--dy:-18px;--o:0.96" />
+    <img src="/folder.webp" alt="" style="--x:81%;--y:20%;--s:4.4;--r:-9deg;--d:6.2s;--delay:-4.5s;--dx:10px;--dy:-12px;--o:0.9;--b:.7px" />
+    <img src="/folder.webp" alt="" style="--x:91.5%;--y:32%;--s:10.2;--r:-7deg;--d:8.8s;--delay:-1s;--dx:-14px;--dy:-20px;--o:0.96" />
+    <img src="/folder.webp" alt="" style="--x:83%;--y:50%;--s:3.8;--r:13deg;--d:5.6s;--delay:-3s;--dx:-8px;--dy:-12px;--o:0.85;--b:1.4px" />
+    <img src="/folder.webp" alt="" style="--x:93%;--y:60%;--s:7.8;--r:8deg;--d:7.2s;--delay:-5.5s;--dx:-10px;--dy:-16px;--o:0.94" />
+    <img src="/folder.webp" alt="" style="--x:87%;--y:79%;--s:11;--r:-11deg;--d:9.2s;--delay:-2.2s;--dx:-14px;--dy:-18px;--o:0.96" />
+    <img src="/folder.webp" alt="" style="--x:77%;--y:8%;--s:2.8;--r:-15deg;--d:5.2s;--delay:-1.8s;--dx:8px;--dy:-10px;--o:0.8;--b:2.2px" />
+    <img src="/folder.webp" alt="" style="--x:74%;--y:67%;--s:4.1;--r:10deg;--d:6.8s;--delay:-4s;--dx:-12px;--dy:-14px;--o:0.88;--b:.7px" />
+    <img src="/folder.webp" alt="" style="--x:21%;--y:4%;--s:2.6;--r:6deg;--d:5.8s;--delay:-3.2s;--dx:9px;--dy:-11px;--o:0.75;--b:2.2px" />
+    <img src="/folder.webp" alt="" style="--x:70.5%;--y:3.5%;--s:3.1;--r:-6deg;--d:6.4s;--delay:-2.8s;--dx:-9px;--dy:-12px;--o:0.75;--b:2.2px" />
+    <img src="/folder.webp" alt="" style="--x:20%;--y:90%;--s:3.4;--r:-10deg;--d:7.4s;--delay:-1.2s;--dx:11px;--dy:-13px;--o:0.8;--b:1.4px" />
+    <img src="/folder.webp" alt="" style="--x:71%;--y:91%;--s:3.7;--r:12deg;--d:8.1s;--delay:-4.2s;--dx:-11px;--dy:-15px;--o:0.8;--b:1.4px" />
+    <span class="sheet" style="--x:4%;--y:.2%;--s:6.4;--r:-13deg;--d:8.6s;--delay:-2s;--dx:10px;--dy:-22px;--o:0.96"></span>
+    <span class="sheet" style="--x:4.8%;--y:32.8%;--s:6.8;--r:9deg;--d:9.4s;--delay:-4s;--dx:-12px;--dy:-24px;--o:0.96"></span>
+    <span class="sheet" style="--x:92.6%;--y:24.2%;--s:6.6;--r:12deg;--d:8.9s;--delay:-1.4s;--dx:-10px;--dy:-22px;--o:0.96"></span>
+    <span class="sheet" style="--x:90.9%;--y:70.4%;--s:7;--r:-10deg;--d:9.8s;--delay:-3.4s;--dx:-13px;--dy:-24px;--o:0.96"></span>
+    <span class="sheet" style="--x:12.5%;--y:76%;--s:4.6;--r:14deg;--d:7.6s;--delay:-5s;--dx:9px;--dy:-17px;--o:0.9;--b:.6px"></span>
+    <span class="sheet" style="--x:80%;--y:13.5%;--s:4.4;--r:-15deg;--d:7.2s;--delay:-2.6s;--dx:8px;--dy:-16px;--o:0.9;--b:.6px"></span>
   </div>
   <div class="wrap center">
     <p class="eyebrow">AI chatbot for small businesses</p>
