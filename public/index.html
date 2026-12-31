@@ -749,6 +749,80 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   nav.main,nav.main.open{transition:none;transform:none}
   nav.main.open>a,nav.main.open .nav-cta{animation:none}
 }
+
+/* ---------- Mobile flat premium: box ke andar box nahi ---------- */
+@media (max-width:640px){
+  section{padding:36px 0}
+  h1{font-size:32px}
+  h2{font-size:24px}
+  /* Eyebrow pill nahi, sirf chhoti saaf heading-line */
+  .eyebrow{border:none;background:transparent;padding:0;margin-bottom:.7rem}
+  .dark .eyebrow,#features .eyebrow{background:transparent;border:none}
+
+  /* Hero demo: ek hi panel, andar ke dabbe gayab */
+  .demo-panel{border:none;box-shadow:0 16px 40px rgba(16,12,66,.1)}
+  .mobile-prompt,.demo-list{background:#fff}
+  .prompt-bar{border:none;background:var(--pale);box-shadow:none}
+  .demo-row{background:transparent;border:none}
+  .demo-row.active{background:var(--pale);border:none;box-shadow:none}
+  .demo-row .ic{background:transparent}
+  .demo-msgs{background:#fff}
+  .msg.a{border:none;background:var(--pale)}
+  .demo-note{border-top:1px solid var(--line)}
+
+  /* Industries: badge/chip bina border, halka rang */
+  .band-badges span{border:none;background:var(--pale2)}
+  .band h2{font-size:22px}
+  .chip{border:none;background:var(--pale2)}
+
+  /* Dark stats: border nahi */
+  .stat{border:none;border-radius:14px}
+  .stat b{font-size:28px}
+
+  /* How it works: khula item aur visual bina dabba, rows sirf hairline */
+  .acc-item.open{border:none;background:var(--pale)}
+  .acc-btn::before{background:transparent}
+  .visual{border:none;box-shadow:none;background:transparent;padding:.4rem 0 0}
+  .visual .folder-corner{display:none}
+  .mock-row{background:transparent;border:none;border-bottom:1px solid var(--line);
+    border-radius:0;padding:.7rem .1rem;margin-bottom:0}
+  .mock-row:last-of-type{border-bottom:none}
+  .big-num{font-size:2rem}
+
+  /* Suite cards: mock area aur phone frame gayab, chat seedha card par */
+  .suite-card{border:none;box-shadow:0 14px 36px rgba(16,12,66,.16);border-radius:18px}
+  .suite-mock{background:var(--pale2);border-bottom:none;padding:1rem 1.1rem}
+  .phone-mini{width:100%;border:none;box-shadow:none;background:transparent;
+    padding:0;border-radius:0}
+  .phone-mini .msg{margin-bottom:.5rem}
+  .suite-mock .mock-row{border-bottom:1px solid var(--line)}
+  .suite-mock .mock-row:last-child{border-bottom:none}
+  .suite-body{padding:1.05rem 1.1rem 1.15rem}
+  .suite-body h3{font-size:17px}
+
+  .video-chips span{border:none;background:var(--pale2)}
+
+  /* Journey phone: andar ka head-dabba gayab */
+  .step h3{font-size:18px}
+  .phone-head{background:transparent;padding:.2rem .1rem .6rem}
+
+  /* Signup form: ek saaf card, bina border/parchhai-bheed */
+  .form-card{border:none;box-shadow:0 14px 36px rgba(16,12,66,.1)}
+
+  /* Tabs: pill bina border; panel ek hi satah */
+  .tab-btn{border:none;background:var(--pale2)}
+  .tab-btn.active{background:var(--royal)}
+  .tab-panel{border:none;box-shadow:none;padding:1.05rem}
+  .tab-panel h3{font-size:18px}
+
+  /* Proof aur pricing: border nahi, halki parchhai */
+  .proof-card{border:none;box-shadow:0 10px 28px rgba(16,12,66,.08)}
+  .price-card{border:none;box-shadow:0 10px 28px rgba(16,12,66,.08);padding:1.15rem}
+  .price{font-size:2rem}
+
+  /* FAQ: bahar wala dabba gayab, sirf hairline */
+  .faq{border:none;background:transparent;padding:0;border-radius:0}
+}
 </style>
 
 <header>

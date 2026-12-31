@@ -21,5 +21,8 @@ ok("widget input 16px (iOS zoom nahi)", widget.includes("font-size:16px"));
 ok("mobile menu poori screen + dhundhla peeche", index.includes("nav.main{position:fixed;inset:0") && index.includes("backdrop-filter:blur(22px)"));
 ok("mobile menu band button + escape + scroll lock", index.includes('id="nav-close"') && index.includes('"Escape"') && index.includes("body.menu-open{overflow:hidden}"));
 ok("mobile menu purana sikuda dabba nahi", !index.includes("nav.main{display:none;position:absolute"));
+ok("mobile flat: suite phone frame aur mock border gayab", index.includes(".phone-mini{width:100%;border:none;box-shadow:none") && index.includes(".suite-mock{background:var(--pale2);border-bottom:none"));
+ok("mobile flat: mock row sirf hairline, faq dabba gayab", index.includes(".mock-row{background:transparent;border:none;border-bottom:1px solid var(--line)") && index.includes(".faq{border:none;background:transparent;padding:0"));
+ok("mobile flat dashboard: channel/plan andar wala dabba gayab", app.includes(".channel{border:none;box-shadow:none;background:var(--pale2)") && app.includes(".plan{border:none;box-shadow:none;background:var(--pale2)"));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
