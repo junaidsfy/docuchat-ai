@@ -27,5 +27,10 @@ ok("mobile flat dashboard: channel/plan andar wala dabba gayab", app.includes(".
 ok("desktop flat: accordion khuli list, mock row hairline", index.includes("@media (min-width:641px)") && index.includes(".acc-item{border:none;border-bottom:1px solid var(--line)"));
 ok("desktop flat: suite phone frame aur form dabba gayab", index.includes(".phone-mini{width:100%;max-width:360px;border:none;box-shadow:none") && index.includes(".form-card{border:none;box-shadow:none;background:transparent"));
 ok("desktop flat dashboard: channel/plan andar wala dabba gayab", app.includes("@media (min-width:641px)") && app.includes(".channel{border:none;box-shadow:none;background:var(--pale2)") && app.includes(".plan{border:none;box-shadow:none;background:var(--pale2)"));
+ok("no-glitch: koi auto-change interval nahi, journey scroll par khud nahi badalta", !index.includes("setInterval") && !index.includes('rootMargin: "-40% 0px -40% 0px"'));
+ok("animation sirf halki zoom+fade, folder sthir", index.includes("@keyframes fade-up{from{opacity:0;transform:scale(.985)}") && index.includes(".hero-folders img,.hero-folders .sheet{animation:none}") && index.includes(".js-reveal .reveal{opacity:0;transform:scale(.99)"));
+ok("script code dabba aur tab gol dabbe gayab", index.includes(".code-line{background:transparent") && index.includes(".tab-btn{background:transparent;border:none;border-bottom:2px solid transparent;border-radius:0}") && index.includes(".tab-panel{background:transparent;border:none;box-shadow:none;padding:0}"));
+ok("suite/visual/phone andar wala dabba gayab", index.includes(".suite-mock{background:transparent;border-bottom:none}") && index.includes(".visual{background:transparent;border:none;box-shadow:none;padding:0") && index.includes(".phone{background:transparent;border:none;box-shadow:none"));
+ok("neeche chipka CTA content nahi dhakta", index.includes(".mobile-sticky-cta{display:none!important}"));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
