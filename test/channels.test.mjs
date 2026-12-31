@@ -28,7 +28,9 @@ globalThis.fetch = async (url, opts = {}) => {
     return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: answer }] } }] }) };
   }
   if (u.includes("graph.facebook.com") || u.includes("graph.instagram.com")) {
-    sent.push({ url: u, auth: opts.headers.Authorization, body: JSON.parse(opts.body) });
+    const body = JSON.parse(opts.body);
+    if (body.status === "read") return { ok: true, json: async () => ({ success: true }) };
+    sent.push({ url: u, auth: opts.headers.Authorization, body });
     return { ok: true, json: async () => ({ messages: [{ id: "out1" }] }) };
   }
   return { ok: true, json: async () => ({}) };
@@ -112,11 +114,12 @@ check("webhook verify ok", r.status === 200 && r.text === "CH42", r.text);
 r = await call("/api/webhooks/meta?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=CH42");
 check("webhook verify bad token 403", r.status === 403);
 
-// Meta OAuth redirect page: code reflect nahi hota
+// Meta one-button callback: bina sahi state code kabhi reflect/connect nahi
 r = await call("/api/auth/meta/callback?code=SECRETCODE123");
-check("meta callback 200, no code reflected", r.status === 200 && !r.text.includes("SECRETCODE123"), r.text);
+check("meta callback no state, no code reflected",
+  r.status === 302 && !r.text.includes("SECRETCODE123"), r.text);
 r = await call("/api/auth/meta/callback?error=access_denied");
-check("meta callback error 400", r.status === 400);
+check("meta callback cancel redirects", r.status === 302, String(r.status));
 
 // galat signature: koi jawab nahi
 sent.length = 0;
@@ -213,6 +216,18 @@ await webhook(igPayload("mid.2", "555444333", "chai price?"));
 check("disconnected = no reply", sent.length === 0);
 const igRow = sqlite.prepare("SELECT * FROM channel_accounts WHERE channel='instagram'").get();
 check("token deleted on disconnect", !igRow);
+
+// delivery failed status: Meta error code + exact wajah log mein
+await webhook({ object: "whatsapp_business_account", entry: [{ changes: [{ value: {
+  metadata: { phone_number_id: "111222333444555" },
+  statuses: [{ status: "failed", recipient_id: "919999999999",
+    errors: [{ code: 131031, title: "Business account locked",
+      error_data: { details: "Verify your business to send messages." } }] }],
+} }] }] });
+const waFail = sqlite.prepare(
+  "SELECT kind FROM ask_log WHERE kind LIKE 'wa_failed%' ORDER BY ts DESC").get();
+check("wa failed detail logged",
+  waFail?.kind === "wa_failed_131031:verify_your_business_to_send_messages", waFail?.kind);
 
 // privacy + data deletion pages maujood
 const privacy = readFileSync(new URL("../public/privacy.html", import.meta.url), "utf8");

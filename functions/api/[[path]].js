@@ -25,6 +25,11 @@ const VISITOR_PER_MINUTE = 10; // ek visitor/IP, ek minute mein
 const CACHE_TTL_MS = 6 * 3600000; // repeat sawal ka jawab 6 ghante yaad
 const OFF_TOPIC_STRIKES = 3; // itni baar faltu sawal -> owner ka number
 const GLOBAL_PER_MINUTE = 30; // poore platform par AI jawab/minute (paid key par env se badhao)
+// Meta one-button connect: App ID aur Login configuration ID public hain
+// (secret sirf META_APP_SECRET hai, woh Cloudflare secret mein rehta hai).
+const META_APP_ID = "1508816667409853";
+const META_LOGIN_CONFIG_ID = "1905095313958544";
+const META_GRAPH = "https://graph.facebook.com/v21.0";
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -90,6 +95,8 @@ async function ensureTables(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS answer_cache (business_id TEXT, q_hash TEXT, answer TEXT, created_at INTEGER, PRIMARY KEY (business_id, q_hash))"),
     db.prepare("CREATE TABLE IF NOT EXISTS channel_accounts (id TEXT PRIMARY KEY, business_id TEXT, channel TEXT, external_id TEXT, display_name TEXT, token_enc TEXT, created_at TEXT, UNIQUE(channel, external_id))"),
     db.prepare("CREATE TABLE IF NOT EXISTS processed_events (event_id TEXT PRIMARY KEY, channel TEXT, ts INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS meta_oauth_states (state_hash TEXT PRIMARY KEY, business_id TEXT, user_id TEXT, expires_at INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS meta_pending (id_hash TEXT PRIMARY KEY, business_id TEXT, token_enc TEXT, accounts TEXT, expires_at INTEGER)"),
   ]);
   const cols = (await db.prepare("PRAGMA table_info(documents)").all()).results || [];
   if (!cols.some((c) => c.name === "business_id")) {
@@ -569,7 +576,7 @@ async function sendChannelReply(env, account, to, text, quickQuestions = []) {
       String(account.external_id) === String(env.WHATSAPP_PHONE_NUMBER_ID)) {
     token = env.WHATSAPP_ACCESS_TOKEN;
   }
-  if (!token) return false;
+  if (!token) return { ok: false, code: "no_token" };
   const bodyText = String(text || "").slice(0, 4000);
   let res;
   if (account.channel === "whatsapp") {
@@ -607,7 +614,28 @@ async function sendChannelReply(env, account, to, text, quickQuestions = []) {
     // options ki wajah se jawab ruke nahi: fail ho to bina options bhejo
     if (!res?.ok && questions.length) res = await send({ text: bodyText });
   }
-  return !!res?.ok;
+  if (res?.ok) return { ok: true, code: "ok" };
+  // Graph ka error code log ke liye — token/message kabhi log nahi hota
+  let code = res ? String(res.status) : "network";
+  try {
+    const data = await res.clone().json();
+    if (data?.error?.code) code = String(data.error.code);
+  } catch {}
+  return { ok: false, code };
+}
+async function markWhatsAppRead(env, account, messageId) {
+  // blue tick: customer ko pata chale message padha gaya
+  let token = await decryptToken(env, account.token_enc);
+  if (!token && env.WHATSAPP_ACCESS_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID &&
+      String(account.external_id) === String(env.WHATSAPP_PHONE_NUMBER_ID)) {
+    token = env.WHATSAPP_ACCESS_TOKEN;
+  }
+  if (!token || !messageId) return;
+  await fetch(`https://graph.facebook.com/v21.0/${account.external_id}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ messaging_product: "whatsapp", status: "read", message_id: messageId }),
+  }).catch(() => null);
 }
 async function handleChannelMessage(env, db, channel, externalId, senderId, eventId, text) {
   // duplicate webhook retry: ek message ek hi baar, packet do baar nahi
@@ -621,6 +649,7 @@ async function handleChannelMessage(env, db, channel, externalId, senderId, even
   if (!account) return; // kisi business se juda hi nahi — chup raho
   const business = await db.prepare("SELECT * FROM businesses WHERE id = ?").bind(account.business_id).first();
   if (!business || !publicBusiness(business).channels[channel]) return; // channel band hai
+  if (channel === "whatsapp") await markWhatsAppRead(env, account, eventId);
   const visitorKey = `${channel}:${senderId}`;
   if (!text) {
     // photo/voice par packet nahi katega; ghante mein 3 se zyada canned reply nahi
@@ -637,9 +666,11 @@ async function handleChannelMessage(env, db, channel, externalId, senderId, even
   }
   const result = await answerForBusiness(env, db, business, text.slice(0, 1000), { visitorKey });
   const answer = result.body?.answer || result.body?.error;
-  if (answer && !(await sendChannelReply(env, account, senderId, answer, quickQuestionsOf(business)))) {
+  if (answer) {
+    const sent = await sendChannelReply(env, account, senderId, answer, quickQuestionsOf(business));
     const visitor = await sha256Hex(business.id + ":" + visitorKey);
-    await logAsk(db, business.id, visitor, "send_failed");
+    await logAsk(db, business.id, visitor,
+      sent.ok ? "send_ok" : `send_failed_${String(sent.code).slice(0, 20)}`);
   }
 }
 async function processMetaWebhook(env, db, payload) {
@@ -654,6 +685,24 @@ async function processMetaWebhook(env, db, payload) {
         await handleChannelMessage(env, db, "whatsapp", phoneId, String(msg.from),
           String(msg.id), msg.type === "text" ? String(msg.text?.body || "") : "");
       }
+      // delivery status: Graph ne accept kiya par message na pahunche to
+      // wajah yahi aati hai (jaise recipient allowed list mein nahi)
+      for (const st of value.statuses || []) {
+        if (!st?.status) continue;
+        const account = await db.prepare(
+          "SELECT * FROM channel_accounts WHERE channel = 'whatsapp' AND external_id = ?"
+        ).bind(phoneId).first();
+        if (!account) continue;
+        const err = st.errors?.[0] || {};
+        const errCode = err.code;
+        // Meta ki exact wajah (jaise business verification) details mein
+        // aati hai — sirf saaf slug log karo, number/token kabhi nahi
+        const detail = String(err.error_data?.details || err.title || "")
+          .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60);
+        const visitor = await sha256Hex(account.business_id + ":whatsapp:" + String(st.recipient_id || ""));
+        await logAsk(db, account.business_id, visitor,
+          `wa_${String(st.status).slice(0, 15)}${errCode ? "_" + String(errCode).slice(0, 10) : ""}${detail ? ":" + detail : ""}`);
+      }
     }
     // Instagram: entry[].messaging[] (echo = apna bheja hua, ignore)
     for (const event of entry?.messaging || []) {
@@ -666,6 +715,71 @@ async function processMetaWebhook(env, db, payload) {
         String(msg.quick_reply?.payload || msg.text || ""));
     }
   }
+}
+
+// ---- Meta one-button connect (Instagram) ----
+// Dukaan wala ek button dabata hai, Meta par login karke apna Instagram
+// account chunta hai aur approve karta hai. Account ID aur token server
+// khud lata hai — dukaan wale ko kuch copy-paste nahi karna padta.
+async function metaGraph(path, token, opts = {}) {
+  const res = await fetch(`${META_GRAPH}${path}`, {
+    ...opts,
+    headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(opts.headers || {}) },
+  }).catch(() => null);
+  if (!res?.ok) return null;
+  return res.json().catch(() => null);
+}
+// User token se woh saare Instagram account jo uske Facebook Pages se
+// jude hain. Har account ke saath us Page ka token (jawab bhejne ke liye).
+async function metaInstagramAccounts(userToken) {
+  const data = await metaGraph(
+    "/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=100",
+    userToken);
+  const out = [];
+  for (const page of data?.data || []) {
+    const ig = page.instagram_business_account;
+    if (!ig?.id || !page.access_token) continue;
+    out.push({
+      igId: String(ig.id),
+      username: String(ig.username || "").slice(0, 80),
+      pageId: String(page.id || ""),
+      pageName: String(page.name || "").slice(0, 80),
+      pageToken: page.access_token,
+    });
+  }
+  return out;
+}
+// Account jodo: dusre business ka account hijack nahi hoga, token
+// encrypted store hoga, channel on hoga, webhook subscribe hoga.
+async function connectInstagramAccount(env, db, business, account) {
+  const existing = await db.prepare(
+    "SELECT business_id FROM channel_accounts WHERE channel = 'instagram' AND external_id = ?"
+  ).bind(account.igId).first();
+  if (existing && existing.business_id !== business.id) return { ok: false, code: "already-connected" };
+  const tokenEnc = await encryptToken(env, account.pageToken);
+  if (!tokenEnc) return { ok: false, code: "not-set-up" };
+  await db.prepare(
+    "INSERT INTO channel_accounts (id, business_id, channel, external_id, display_name, token_enc, created_at) VALUES (?, ?, 'instagram', ?, ?, ?, ?) " +
+    "ON CONFLICT(channel, external_id) DO UPDATE SET token_enc = excluded.token_enc, display_name = excluded.display_name"
+  ).bind(uid(), business.id, account.igId,
+    account.username ? "@" + account.username : account.pageName,
+    tokenEnc, new Date().toISOString()).run();
+  const channels = { ...publicBusiness(business).channels, instagram: true };
+  await db.prepare("UPDATE businesses SET channels = ? WHERE id = ?")
+    .bind(JSON.stringify(channels), business.id).run();
+  // webhook subscribe: bina iske Meta DM hamare server tak nahi bhejta.
+  // Fail ho jaye to bhi connection rakho — dashboard par status dikhega.
+  const sub = await metaGraph(
+    `/${account.igId}/subscribed_apps?subscribed_fields=messages,messaging_postbacks`,
+    account.pageToken, { method: "POST" });
+  return { ok: true, subscribed: !!sub };
+}
+function metaRedirect(result, extra = "") {
+  return new Response(null, { status: 302, headers: {
+    Location: `/app.html?meta=${result}${extra}`,
+    "Cache-Control": "no-store",
+    "Set-Cookie": "dc_meta_state=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0",
+  } });
 }
 
 let statusCache = null;
@@ -763,6 +877,7 @@ export async function onRequest(context) {
         plans: PLANS, topups: TOPUPS, setupFeePaise: SETUP_FEE_PAISE, trialQuestions: TRIAL_QUESTIONS,
         emailAlerts: !!(env.RESEND_API_KEY && env.EMAIL_FROM),
         metaWebhook: !!(env.META_APP_SECRET && env.META_WEBHOOK_VERIFY_TOKEN && env.CHANNEL_ENCRYPTION_KEY),
+        metaConnect: !!(env.META_APP_SECRET && env.CHANNEL_ENCRYPTION_KEY),
       });
     }
 
@@ -825,23 +940,91 @@ export async function onRequest(context) {
       return json({ user: { email: user.email, name: user.name }, business: pub });
     }
 
-    // Meta (Instagram/WhatsApp) OAuth redirect — Meta app setup mein yahi
-    // Redirect URL lagta hai. Code yahan reflect/store nahi hota; asal
-    // channel connect dashboard Step 2 se hota hai.
+    // Meta one-button connect shuru: login wala dukaan-daar hi ja sakta
+    // hai. State ek baar ka hai, cookie + database dono se milta hai.
+    if (path === "/api/auth/meta/start" && method === "GET") {
+      const startUser = await currentUser(db, request);
+      if (!startUser) return new Response(null, { status: 302, headers: { Location: "/app.html" } });
+      if (!env.META_APP_SECRET || !env.CHANNEL_ENCRYPTION_KEY) return metaRedirect("not-set-up");
+      const startBiz = await businessOf(db, startUser.id);
+      if (!startBiz) return metaRedirect("failed");
+      const ipKey = "meta-start:" + startBiz.id;
+      const starts = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email = ? AND ts > ?")
+        .bind(ipKey, Date.now() - 3600000).first();
+      if ((starts?.n || 0) >= 10) return metaRedirect("too-many");
+      await db.prepare("INSERT INTO auth_attempts (email, ts) VALUES (?, ?)").bind(ipKey, Date.now()).run();
+      const state = randomHex(32);
+      await db.prepare("DELETE FROM meta_oauth_states WHERE expires_at < ?").bind(Date.now()).run().catch(() => {});
+      await db.prepare(
+        "INSERT INTO meta_oauth_states (state_hash, business_id, user_id, expires_at) VALUES (?, ?, ?, ?)"
+      ).bind(await sha256Hex(state), startBiz.id, startUser.id, Date.now() + 10 * 60000).run();
+      const authUrl = "https://www.facebook.com/v21.0/dialog/oauth?" + new URLSearchParams({
+        client_id: env.META_APP_ID || META_APP_ID,
+        config_id: env.META_LOGIN_CONFIG_ID || META_LOGIN_CONFIG_ID,
+        redirect_uri: `${url.origin}/api/auth/meta/callback`,
+        response_type: "code",
+        override_default_response_type: "true",
+        state,
+      });
+      return new Response(null, { status: 302, headers: {
+        Location: authUrl,
+        "Set-Cookie": `dc_meta_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`,
+      } });
+    }
+    // Meta se wapas: code server par token mein badla jata hai, code ya
+    // token browser ko kabhi nahi dikhta. Ek account mile to seedha jud
+    // jata hai; zyada milein to dukaan wala dashboard par chunta hai.
     if (path === "/api/auth/meta/callback" && method === "GET") {
-      const failed = url.searchParams.has("error");
-      const title = failed ? "Meta connection nahi hua" : "Meta se wapas aa gaye";
-      const bodyText = failed
-        ? "Connection adhoora reh gaya. Dashboard par jaakar dobara try karo."
-        : "Ab apne DocuChat dashboard par jaakar channel connect pura karo.";
-      return new Response(
-        `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
-        `<meta name="viewport" content="width=device-width, initial-scale=1">` +
-        `<title>${title} — DocuChat AI</title></head>` +
-        `<body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 20px">` +
-        `<h1>${title}</h1><p>${bodyText}</p>` +
-        `<p><a href="/app.html">Dashboard kholo</a></p></body></html>`,
-        { status: failed ? 400 : 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+      if (url.searchParams.has("error")) return metaRedirect("denied");
+      const code = url.searchParams.get("code") || "";
+      const state = url.searchParams.get("state") || "";
+      const cookieState = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)dc_meta_state=([a-f0-9]+)/)?.[1] || "";
+      const cbUser = await currentUser(db, request);
+      if (!code || !state || !safeEqual(state, cookieState) || !cbUser) return metaRedirect("failed");
+      const stateRow = await db.prepare(
+        "SELECT * FROM meta_oauth_states WHERE state_hash = ? AND expires_at > ?"
+      ).bind(await sha256Hex(state), Date.now()).first();
+      // state ek hi baar chalega, chahe aage fail ho ya pass
+      await db.prepare("DELETE FROM meta_oauth_states WHERE state_hash = ?")
+        .bind(await sha256Hex(state)).run().catch(() => {});
+      if (!stateRow || stateRow.user_id !== cbUser.id) return metaRedirect("failed");
+      const cbBiz = await db.prepare("SELECT * FROM businesses WHERE id = ?").bind(stateRow.business_id).first();
+      if (!cbBiz || cbBiz.owner_id !== cbUser.id) return metaRedirect("failed");
+      if (!env.META_APP_SECRET || !env.CHANNEL_ENCRYPTION_KEY) return metaRedirect("not-set-up");
+      const appId = env.META_APP_ID || META_APP_ID;
+      const tokenData = await metaGraph("/oauth/access_token?" + new URLSearchParams({
+        client_id: appId,
+        client_secret: env.META_APP_SECRET,
+        redirect_uri: `${url.origin}/api/auth/meta/callback`,
+        code,
+      }), "");
+      if (!tokenData?.access_token) return metaRedirect("failed");
+      // lamba token lo taaki connection jaldi na toote; na mile to chhota hi sahi
+      const longData = await metaGraph("/oauth/access_token?" + new URLSearchParams({
+        grant_type: "fb_exchange_token",
+        client_id: appId,
+        client_secret: env.META_APP_SECRET,
+        fb_exchange_token: tokenData.access_token,
+      }), "");
+      const userToken = longData?.access_token || tokenData.access_token;
+      const accounts = await metaInstagramAccounts(userToken);
+      if (!accounts.length) return metaRedirect("no-instagram");
+      if (accounts.length === 1) {
+        const done = await connectInstagramAccount(env, db, cbBiz, accounts[0]);
+        return metaRedirect(done.ok ? "connected" : done.code);
+      }
+      // zyada account: token encrypted rakh kar dashboard par chunne do.
+      // Pending link ek baar ka hai aur 10 minute mein khatm ho jata hai.
+      const pendingId = randomHex(32);
+      const tokenEnc = await encryptToken(env, userToken);
+      if (!tokenEnc) return metaRedirect("not-set-up");
+      await db.prepare("DELETE FROM meta_pending WHERE expires_at < ?").bind(Date.now()).run().catch(() => {});
+      await db.prepare(
+        "INSERT INTO meta_pending (id_hash, business_id, token_enc, accounts, expires_at) VALUES (?, ?, ?, ?, ?)"
+      ).bind(await sha256Hex(pendingId), cbBiz.id, tokenEnc,
+        JSON.stringify(accounts.map((a) => ({ igId: a.igId, username: a.username, pageName: a.pageName }))),
+        Date.now() + 10 * 60000).run();
+      return metaRedirect("choose", `&pending=${pendingId}`);
     }
 
     if (path === "/api/auth/google" && method === "GET") {
@@ -952,6 +1135,54 @@ export async function onRequest(context) {
         channel: r.channel, displayName: r.display_name || "",
         accountTail: String(r.external_id).slice(-4), connectedAt: r.created_at,
       })) });
+    }
+    // One-button ke baad zyada account milein to chunne ki list.
+    // List mein token kabhi nahi jata; pending sirf apne business ka.
+    if (path === "/api/business/meta/pending" && method === "GET") {
+      const pendingId = url.searchParams.get("pending") || "";
+      if (!/^[a-f0-9]{64}$/.test(pendingId)) return json({ error: "This link has expired. Please connect again." }, 400);
+      const row = await db.prepare(
+        "SELECT * FROM meta_pending WHERE id_hash = ? AND business_id = ? AND expires_at > ?"
+      ).bind(await sha256Hex(pendingId), business.id, Date.now()).first();
+      if (!row) return json({ error: "This link has expired. Please connect again." }, 404);
+      let accounts = [];
+      try { accounts = JSON.parse(row.accounts || "[]"); } catch {}
+      return json({ accounts: accounts.map((a) => ({
+        igId: a.igId, username: a.username || "", pageName: a.pageName || "",
+      })) });
+    }
+    if (path === "/api/business/meta/choose" && method === "POST") {
+      const b = await body();
+      const pendingId = String(b.pending || "");
+      const igId = String(b.igId || "");
+      if (!/^[a-f0-9]{64}$/.test(pendingId) || !/^[0-9]{5,25}$/.test(igId)) {
+        return json({ error: "Please choose an account from the list." }, 400);
+      }
+      const row = await db.prepare(
+        "SELECT * FROM meta_pending WHERE id_hash = ? AND business_id = ? AND expires_at > ?"
+      ).bind(await sha256Hex(pendingId), business.id, Date.now()).first();
+      if (!row) return json({ error: "This link has expired. Please connect again." }, 404);
+      let listed = [];
+      try { listed = JSON.parse(row.accounts || "[]"); } catch {}
+      if (!listed.some((a) => a.igId === igId)) {
+        return json({ error: "Please choose an account from the list." }, 400);
+      }
+      const userToken = await decryptToken(env, row.token_enc);
+      if (!userToken) return json({ error: "Connection expired. Please connect again." }, 400);
+      // page token dobara server par lao — browser ne jo bheja us par bharosa nahi
+      const accounts = await metaInstagramAccounts(userToken);
+      const account = accounts.find((a) => a.igId === igId);
+      if (!account) return json({ error: "That account was not found. Please connect again." }, 400);
+      const done = await connectInstagramAccount(env, db, business, account);
+      if (!done.ok) {
+        return json({ error: done.code === "already-connected"
+          ? "This Instagram account is already connected to another business."
+          : "Channel setup is not switched on yet. Please contact us." },
+          done.code === "already-connected" ? 409 : 503);
+      }
+      await db.prepare("DELETE FROM meta_pending WHERE id_hash = ?")
+        .bind(await sha256Hex(pendingId)).run().catch(() => {});
+      return json({ ok: true, channel: "instagram", subscribed: done.subscribed });
     }
     if (path === "/api/business/channels/connect" && method === "POST") {
       const b = await body();

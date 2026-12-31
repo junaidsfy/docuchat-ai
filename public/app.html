@@ -152,11 +152,19 @@
   .badge.soon{background:#fff3d6;color:#8a5b00}
   .badge.pop{background:var(--sky);color:var(--deep)}
   .channel .conn{margin-top:1rem;border-top:1px solid var(--line);padding-top:1rem}
-  .channel .conn summary{cursor:pointer;font-weight:800;color:var(--royal);font-size:.94rem}
-  .channel .conn label{margin:.8rem 0 .3rem}
   .channel .conn .btn{width:100%;margin-top:.9rem;min-height:48px}
   .channel .conn-status{font-size:.92rem;color:var(--muted);margin:.7rem 0 0;line-height:1.55}
   .channel .conn-status b{color:#0d6e38}
+  .channel .choose{display:grid;gap:.6rem;margin-top:.9rem}
+  .channel .choose button{text-align:left;background:var(--cream);border:1px solid var(--line);
+    border-radius:14px;padding:.85rem 1rem;font-family:inherit;font-size:.95rem;cursor:pointer;min-height:48px}
+  .channel .choose button:hover{border-color:var(--bright)}
+  .channel .choose b{display:block}
+  .channel .choose span{color:var(--muted);font-size:.86rem}
+  .switch input:disabled{cursor:not-allowed}
+  .switch input:disabled + i{opacity:.45}
+  .guide{margin:0 0 1.2rem;padding-left:1.3rem;color:var(--muted);line-height:1.75}
+  .guide b{color:var(--ink)}
   .switch{position:relative;width:52px;height:30px;flex:none}
   .switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:1}
   .switch i{position:absolute;inset:0;border-radius:99px;background:#cfd2ee;transition:.2s;pointer-events:none}
@@ -253,7 +261,7 @@
       <img class="hero-folder" src="/folder.webp" alt="" />
       <p class="eyebrow">Start free</p>
       <h1>Your business,<br /><span class="accent">answering itself.</span></h1>
-      <p class="sub">Add your prices, timings, and services once. Your chatbot answers customers on your website, WhatsApp, or Instagram — in clear English, day and night.</p>
+      <p class="sub">Add your prices, timings, and services once. Your chatbot answers customers on your website and Instagram today, WhatsApp coming soon — in clear English, day and night.</p>
     </div>
     <div class="card">
       <div class="tabs" role="tablist">
@@ -344,7 +352,7 @@
         <div>
           <p class="eyebrow">Step 2 · Channels</p>
           <h2>Choose where your chatbot works</h2>
-          <p class="sub">Pick one, two, or all three. It is included in your plan — no extra charge per channel.</p>
+          <p class="sub">Website and Instagram are live. WhatsApp is coming soon. Every channel is included in your plan — no extra charge per channel.</p>
         </div>
       </div>
       <div class="step-body">
@@ -352,43 +360,37 @@
           <div class="channel">
             <div class="ic">🌐</div>
             <h3>Website <span class="badge live">Live</span></h3>
-            <p>A chat button in the corner of your website. Add one small code, done.</p>
+            <p>A chat button in the corner of your website. Copy one small code, paste it on your site, done.</p>
             <div class="switch-row"><span>Use on website</span>
               <label class="switch"><input type="checkbox" id="ch-website" /><i></i></label></div>
-          </div>
-          <div class="channel">
-            <div class="ic">💬</div>
-            <h3>WhatsApp <span class="badge soon" id="badge-whatsapp">Beta setup</span></h3>
-            <p>Customers message your WhatsApp number and get instant answers from your data, day and night.</p>
-            <div class="switch-row"><span>Use on WhatsApp</span>
-              <label class="switch"><input type="checkbox" id="ch-whatsapp" /><i></i></label></div>
-            <details class="conn" id="conn-whatsapp">
-              <summary>Connect WhatsApp</summary>
-              <label for="conn-whatsapp-id">WhatsApp phone number ID (from Meta)</label>
-              <input id="conn-whatsapp-id" type="text" autocomplete="off" placeholder="e.g. 123456789012345" />
-              <label for="conn-whatsapp-token">Access token</label>
-              <input id="conn-whatsapp-token" type="password" autocomplete="off" placeholder="Paste the token from Meta" />
-              <button class="btn" id="conn-whatsapp-btn" type="button">Connect WhatsApp</button>
-              <button class="btn ghost" id="disc-whatsapp-btn" type="button" hidden>Disconnect</button>
-              <p class="conn-status" id="conn-whatsapp-status">Not connected yet. Early access: our team helps you connect — the token is stored encrypted and never shown again.</p>
-            </details>
+            <div class="conn">
+              <button class="btn" id="copy-code-card" type="button">Copy website code</button>
+              <p class="conn-status" id="copy-card-ok">One click copies the code. Paste it on your website just before &lt;/body&gt; — full guide in Step 3 below.</p>
+            </div>
           </div>
           <div class="channel">
             <div class="ic">📸</div>
-            <h3>Instagram <span class="badge soon" id="badge-instagram">Beta setup</span></h3>
-            <p>Instant answers in your Instagram DMs, from your data. Replies go within Meta's 24-hour window.</p>
+            <h3>Instagram <span class="badge live" id="badge-instagram">Live</span></h3>
+            <p>Instant answers in your Instagram DMs, from your data. Connect in one tap — no codes to copy.</p>
             <div class="switch-row"><span>Use on Instagram</span>
-              <label class="switch"><input type="checkbox" id="ch-instagram" /><i></i></label></div>
-            <details class="conn" id="conn-instagram">
-              <summary>Connect Instagram</summary>
-              <label for="conn-instagram-id">Instagram account ID (from Meta)</label>
-              <input id="conn-instagram-id" type="text" autocomplete="off" placeholder="e.g. 123456789012345" />
-              <label for="conn-instagram-token">Access token</label>
-              <input id="conn-instagram-token" type="password" autocomplete="off" placeholder="Paste the token from Meta" />
+              <label class="switch"><input type="checkbox" id="ch-instagram" disabled /><i></i></label></div>
+            <div class="conn">
               <button class="btn" id="conn-instagram-btn" type="button">Connect Instagram</button>
+              <div class="choose" id="choose-instagram" hidden></div>
               <button class="btn ghost" id="disc-instagram-btn" type="button" hidden>Disconnect</button>
-              <p class="conn-status" id="conn-instagram-status">Not connected yet. Early access: our team helps you connect — the token is stored encrypted and never shown again.</p>
-            </details>
+              <p class="conn-status" id="conn-instagram-status">Tap Connect, log in with Meta, choose your Instagram account and approve. That is all — your chatbot starts answering DMs.</p>
+            </div>
+          </div>
+          <div class="channel">
+            <div class="ic">💬</div>
+            <h3>WhatsApp <span class="badge soon" id="badge-whatsapp">Coming soon</span></h3>
+            <p>Customers message your WhatsApp number and get instant answers from your data, day and night.</p>
+            <div class="switch-row"><span>Use on WhatsApp</span>
+              <label class="switch"><input type="checkbox" id="ch-whatsapp" disabled /><i></i></label></div>
+            <div class="conn">
+              <button class="btn ghost" id="disc-whatsapp-btn" type="button" hidden>Disconnect</button>
+              <p class="conn-status" id="conn-whatsapp-status">Coming soon. We are finishing Meta's business verification — WhatsApp will switch on here as soon as it is approved. It is included in your plan.</p>
+            </div>
           </div>
         </div>
         <p class="ok" id="ch-ok"></p>
@@ -424,6 +426,11 @@
         </div>
       </div>
       <div class="step-body">
+        <ol class="guide">
+          <li><b>Copy the code</b> with the button below — one click.</li>
+          <li><b>Paste it on your website</b>, just before <b>&lt;/body&gt;</b>. On WordPress, Shopify or Wix, paste it in the footer / custom code box.</li>
+          <li><b>Refresh your website.</b> The chat button appears in the corner and starts answering from your data.</li>
+        </ol>
         <code class="snippet" id="snippet"></code>
         <div class="row">
           <button class="btn" id="copy-code" type="button">Copy code</button>
@@ -457,7 +464,7 @@
         <div>
           <p class="eyebrow">Pricing</p>
           <h2>Plans</h2>
-          <p class="sub" id="plan-note">One simple monthly price. Website, WhatsApp, and Instagram included — you choose where it works.</p>
+          <p class="sub" id="plan-note">One simple monthly price. Website and Instagram included, WhatsApp coming soon — you choose where it works.</p>
         </div>
       </div>
       <div class="step-body">
@@ -562,7 +569,7 @@
     if (!b.setupPaid) {
       $("plan-note").textContent =
         "One simple monthly price. A one-time setup fee of " + inr(config.setupFeePaise) +
-        " is added with your first plan. Website, WhatsApp, and Instagram included.";
+        " is added with your first plan. Website and Instagram included, WhatsApp coming soon.";
     }
   }
   function renderLowAlert(b) {
@@ -604,9 +611,7 @@
       api("/api/business", { method: "PATCH", body: JSON.stringify({ channels: channels }) })
         .then(function (data) {
           me.business = data.business;
-          $("ch-ok").textContent = k === "website"
-            ? "Saved."
-            : "Saved. Connect your " + k + " account below to switch it on.";
+          $("ch-ok").textContent = "Saved.";
         })
         .catch(function (e) { $("ch-ok").textContent = e.message; });
     });
@@ -617,43 +622,108 @@
       var badge = $("badge-" + k), status = $("conn-" + k + "-status");
       if (row) {
         badge.textContent = "Connected"; badge.className = "badge live";
-        status.innerHTML = "<b>Connected</b> — account ending " + row.accountTail +
-          ". Customers get answers from your data.";
+        status.textContent = "";
+        var b = document.createElement("b"); b.textContent = "Connected";
+        status.appendChild(b);
+        status.appendChild(document.createTextNode(
+          (row.displayName ? " — " + row.displayName : " — account ending " + row.accountTail) +
+          ". Customers get answers from your data."));
         $("disc-" + k + "-btn").hidden = false;
+        $("ch-" + k).disabled = false;
+        if (k === "instagram") $("conn-instagram-btn").hidden = true;
+      } else if (k === "instagram") {
+        badge.textContent = "Live"; badge.className = "badge live";
+        $("disc-instagram-btn").hidden = true;
+        $("conn-instagram-btn").hidden = false;
+        $("ch-instagram").disabled = true;
+        $("ch-instagram").checked = false;
       } else {
-        badge.textContent = "Beta setup"; badge.className = "badge soon";
-        $("disc-" + k + "-btn").hidden = true;
+        // WhatsApp: naya connect band hai jab tak Meta verification nahi
+        // hoti. Pehle se juda account upar Connected dikhta rahega.
+        badge.textContent = "Coming soon"; badge.className = "badge soon";
+        $("disc-whatsapp-btn").hidden = true;
+        $("ch-whatsapp").disabled = true;
+        $("ch-whatsapp").checked = false;
       }
     });
   }
   function loadChannels() {
     api("/api/business/channels").then(function (d) { renderChannels(d.connected); }).catch(function () {});
   }
+  // Instagram one-button: Meta login khulta hai, account chun kar approve
+  // karna hai — ID/token copy-paste bilkul nahi.
+  $("conn-instagram-btn").addEventListener("click", function () {
+    $("conn-instagram-status").textContent = "Opening Meta login…";
+    location.href = "/api/auth/meta/start";
+  });
   ["whatsapp", "instagram"].forEach(function (k) {
-    $("conn-" + k + "-btn").addEventListener("click", function () {
-      var btn = $("conn-" + k + "-btn");
-      btn.disabled = true;
-      api("/api/business/channels/connect", { method: "POST", body: JSON.stringify({
-        channel: k,
-        externalId: $("conn-" + k + "-id").value.trim(),
-        accessToken: $("conn-" + k + "-token").value.trim(),
-      }) }).then(function () {
-        $("conn-" + k + "-token").value = "";
-        $("ch-" + k).checked = true;
-        loadChannels();
-      }).catch(function (e) {
-        $("conn-" + k + "-status").textContent = e.message;
-      }).finally(function () { btn.disabled = false; });
-    });
     $("disc-" + k + "-btn").addEventListener("click", function () {
       api("/api/business/channels/disconnect", { method: "POST", body: JSON.stringify({ channel: k }) })
         .then(function () {
           $("ch-" + k).checked = false;
-          $("conn-" + k + "-status").textContent = "Disconnected. The stored token was deleted.";
+          $("conn-" + k + "-status").textContent = k === "instagram"
+            ? "Disconnected. Tap Connect Instagram to connect again."
+            : "Disconnected.";
           loadChannels();
         }).catch(function (e) { $("conn-" + k + "-status").textContent = e.message; });
     });
   });
+  // Meta se wapas aane par: result batao, zyada account hon to chunne do
+  (function metaResult() {
+    var params = new URLSearchParams(location.search);
+    var result = params.get("meta");
+    if (!result) return;
+    var pending = params.get("pending") || "";
+    history.replaceState(null, "", location.pathname);
+    var status = $("conn-instagram-status");
+    var messages = {
+      "connected": "Connected. Your chatbot now answers Instagram DMs from your data.",
+      "denied": "Connection was cancelled on Meta. Tap Connect Instagram to try again.",
+      "no-instagram": "No Instagram business account was found. Link your Instagram to a Facebook Page first, then tap Connect again.",
+      "already-connected": "That Instagram account is already connected to another business.",
+      "not-set-up": "Instagram connect is not switched on yet. Please contact us.",
+      "too-many": "Too many tries. Please wait an hour, then connect again.",
+      "failed": "Connection did not finish. Tap Connect Instagram to try again."
+    };
+    if (result !== "choose") {
+      if (messages[result]) status.textContent = messages[result];
+      return;
+    }
+    status.textContent = "Choose which Instagram account to connect:";
+    api("/api/business/meta/pending?pending=" + encodeURIComponent(pending))
+      .then(function (d) {
+        var box = $("choose-instagram");
+        box.innerHTML = "";
+        box.hidden = false;
+        (d.accounts || []).forEach(function (a) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          var title = document.createElement("b");
+          title.textContent = a.username ? "@" + a.username : "Instagram account";
+          var sub = document.createElement("span");
+          sub.textContent = a.pageName ? "Facebook Page: " + a.pageName : "";
+          btn.appendChild(title); btn.appendChild(sub);
+          btn.addEventListener("click", function () {
+            box.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+            status.textContent = "Connecting…";
+            api("/api/business/meta/choose", { method: "POST",
+              body: JSON.stringify({ pending: pending, igId: a.igId }) })
+              .then(function () {
+                box.hidden = true;
+                $("ch-instagram").checked = true;
+                status.textContent = messages.connected;
+                loadChannels();
+              })
+              .catch(function (e) {
+                status.textContent = e.message;
+                box.querySelectorAll("button").forEach(function (x) { x.disabled = false; });
+              });
+          });
+          box.appendChild(btn);
+        });
+      })
+      .catch(function (e) { status.textContent = e.message; });
+  })();
   $("save-phone").addEventListener("click", function () {
     api("/api/business", { method: "PATCH", body: JSON.stringify({ contactPhone: $("contact-phone").value.trim() }) })
       .then(function (data) {
@@ -676,19 +746,21 @@
       })
       .catch(function (e) { $("qq-ok").textContent = e.message; });
   });
-  $("copy-code").addEventListener("click", function () {
+  function copyWebsiteCode(okId) {
     var text = $("snippet").textContent;
-    function done() { $("copy-ok").textContent = "Copied. Paste it on your website before </body>."; }
+    function done() { $(okId).textContent = "Copied. Paste it on your website before </body>, then refresh your site."; }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(function () { fallback(); });
     } else fallback();
     function fallback() {
       var ta = document.createElement("textarea");
       ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); done(); } catch (e) { $("copy-ok").textContent = "Copy the code above manually."; }
+      try { document.execCommand("copy"); done(); } catch (e) { $(okId).textContent = "Copy the code in Step 3 manually."; }
       ta.remove();
     }
-  });
+  }
+  $("copy-code").addEventListener("click", function () { copyWebsiteCode("copy-ok"); });
+  $("copy-code-card").addEventListener("click", function () { copyWebsiteCode("copy-card-ok"); });
   $("preview-widget").addEventListener("click", function () {
     if (window.__docuchatWidget) { $("copy-ok").textContent = "The chat button is at the bottom-right of this page."; return; }
     var s = document.createElement("script");
@@ -900,7 +972,7 @@
         "<h3>" + plan.name + (current ? ' <span class="badge live">Current</span>' : "") + (key === "growth" ? ' <span class="badge pop">Most popular</span>' : "") + "</h3>" +
         '<div class="price">' + inr(plan.amountPaise) + '</div><div class="per">per month</div>' +
         "<ul><li>" + plan.questions.toLocaleString("en-IN") + " questions / month</li>" +
-        "<li>Website, WhatsApp &amp; Instagram</li><li>Unlimited data updates</li></ul>";
+        "<li>Website &amp; Instagram (WhatsApp coming soon)</li><li>Unlimited data updates</li></ul>";
       var btn = document.createElement("button");
       btn.type = "button"; btn.className = "btn"; btn.style.width = "100%";
       btn.textContent = current ? "Renew " + plan.name : "Choose " + plan.name;

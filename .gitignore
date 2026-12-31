@@ -10,3 +10,5 @@ shot-*.png
 *.log.err
 dom-*.txt*
 shots/
+
+set-meta-secret.ps1
