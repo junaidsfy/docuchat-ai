@@ -682,7 +682,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
 <div class="band" id="industries">
   <div class="wrap center">
     <h2>Made for businesses that answer the <span class="accent">same questions</span> every day</h2>
-    <p>Price kitna hai? Timing kya hai? Home delivery hai? — your chatbot already knows,
+    <p>What is the price? What are your hours? Do you deliver? — your chatbot already knows,
       because the answers are sitting in your price list.</p>
     <div class="band-badges" aria-hidden="true">
       <span>✓ Sample data, clearly labelled</span>
@@ -713,7 +713,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   <div class="wrap">
     <div class="center">
       <p class="eyebrow">How it works</p>
-      <h2>Data daalo. <span class="accent">Chatbot taiyaar.</span></h2>
+      <h2>Add your data. <span class="accent">Your chatbot is ready.</span></h2>
       <p class="lede">Four simple pieces. No technical knowledge needed — if you can send a
         file on WhatsApp, you can set this up.</p>
     </div>
@@ -738,7 +738,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
         </div>
         <div class="acc-item" data-visual="v-protect">
           <button class="acc-btn">4. Spam and time-wasters are stopped <span class="chev">▾</span></button>
-          <div class="acc-body">Repeat questions are answered free from memory. Faltu questions
+          <div class="acc-body">Repeat questions are answered free from memory. Off-topic questions
             get a polite refusal — and after a few, the visitor is shown your phone number
             so a real human can help.</div>
         </div>
@@ -769,7 +769,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
         <div class="visual-pane" id="v-protect" hidden>
           <div class="mock-row">🛡️<span>Fast-fire spam stopped<small>More than 10 questions a minute is paused</small></span><span class="ok">On</span></div>
           <div class="mock-row">♻️<span>Repeat questions answered free<small>Same question, instant answer, no packet cut</small></span><span class="ok">On</span></div>
-          <div class="mock-row">📞<span>Off-topic visitors sent to you<small>Your number is shown after repeated faltu questions</small></span><span class="ok">On</span></div>
+          <div class="mock-row">📞<span>Off-topic visitors sent to you<small>Your number is shown after repeated off-topic questions</small></span><span class="ok">On</span></div>
           <p class="muted">Real customers never feel a thing. Only time-wasters hit the wall.</p>
         </div>
         <img class="folder-corner" src="/folder.webp" alt="" aria-hidden="true" />
@@ -798,7 +798,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
       <article class="suite-card">
         <div class="suite-mock">
           <div class="phone-mini">
-            <div class="msg q">Laser ka price?</div>
+            <div class="msg q">What is the laser treatment price?</div>
             <div class="msg a">₹2,999 per session. Open 10 AM – 8 PM.</div>
             <div class="msg q">Appointment?</div>
             <div class="msg a">Call or WhatsApp us to book.</div>
@@ -814,7 +814,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
       <article class="suite-card">
         <div class="suite-mock">
           <div class="mock-row">📦<span>Question packet<small>742 of 1,000 left</small></span><span class="ok">Healthy</span></div>
-          <div class="mock-row">🛡️<span>Spam stopped this month<small>Repeat and faltu questions handled</small></span><span class="ok">38</span></div>
+          <div class="mock-row">🛡️<span>Spam stopped this month<small>Repeat and off-topic questions handled</small></span><span class="ok">38</span></div>
           <div class="mock-row">🔔<span>Low-question alert<small>Dashboard warning</small></span><span class="ok">On</span></div>
         </div>
         <div class="suite-body">
@@ -827,10 +827,10 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
       <article class="suite-card">
         <div class="suite-mock">
           <div class="phone-mini">
-            <div class="msg q">Bhaiya, home delivery hai?</div>
-            <div class="msg a">Haan, 3 km ke andar free delivery hai.</div>
-            <div class="msg q">Timing?</div>
-            <div class="msg a">Subah 9 se raat 10 baje tak.</div>
+            <div class="msg q">Do you offer home delivery?</div>
+            <div class="msg a">Yes, delivery is free within 3 km.</div>
+            <div class="msg q">What are your opening hours?</div>
+            <div class="msg a">We are open from 9 AM to 10 PM.</div>
           </div>
         </div>
         <div class="suite-body">
@@ -1089,7 +1089,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
       <details><summary>What happens when my questions run out?</summary>
         <p>You get an alert before that happens. You can add an extra packet in one tap
         (500 questions for ₹749) or upgrade your plan. Nothing is charged automatically.</p></details>
-      <details><summary>Do repeat or faltu questions waste my packet?</summary>
+      <details><summary>Do repeat or off-topic questions waste my packet?</summary>
         <p>No. Repeat questions are answered free from memory, and questions outside your
         data are turned away without using your packet. Spam is rate-limited automatically.</p></details>
       <details><summary>How do I pay?</summary>
@@ -1196,22 +1196,22 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   /* Hero demo selector — sample data, clearly labelled */
   var demos = {
     clinic: { name: "Sunrise Clinic", msgs: [
-      ["q", "Laser treatment ka price kya hai?"],
+      ["q", "What is the price of laser treatment?"],
       ["a", "Laser treatment costs ₹2,999 per session. We are open from 10 AM to 8 PM."],
-      ["q", "Appointment kaise milega?"],
+      ["q", "How can I book an appointment?"],
       ["a", "You can book by calling or sending a WhatsApp message to the clinic."]] },
     salon: { name: "Refresh Unisex Salon", msgs: [
-      ["q", "Haircut aur beard ka price?"],
+      ["q", "What are your haircut and beard trim prices?"],
       ["a", "Haircut is ₹299 and beard trim is ₹149. Walk-ins are welcome."],
-      ["q", "Sunday open hai?"],
+      ["q", "Are you open on Sunday?"],
       ["a", "Yes, we are open on Sunday from 11 AM to 9 PM."]] },
     pharmacy: { name: "City Medical Store", msgs: [
-      ["q", "Home delivery hai kya?"],
+      ["q", "Do you offer home delivery?"],
       ["a", "Yes, free home delivery within 3 km on orders above ₹299."],
-      ["q", "Shop timing?"],
+      ["q", "What are your opening hours?"],
       ["a", "We are open every day from 9 AM to 10 PM."]] },
     coaching: { name: "Bright Future Classes", msgs: [
-      ["q", "Class 10 maths ki fees?"],
+      ["q", "What is the fee for Class 10 Mathematics?"],
       ["a", "Class 10 Maths is ₹1,200 per month. A free demo class is available."],
       ["q", "Batch timing?"],
       ["a", "Evening batch runs from 5 PM to 7 PM, Monday to Saturday."]] }
@@ -1258,18 +1258,18 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   /* Journey steps + sticky phone */
   var phoneData = [
     ["Welcome to DocuChat AI", "Your chatbot is ready to set up",
-      [["a", "Namaste! Your account is ready."],
+      [["a", "Welcome! Your account is ready."],
        ["a", "Add your price list and timings to begin."],
-       ["q", "Ab kya karna hai?"],
-       ["a", "Bas apna data daal do. Main taiyaar ho jaunga."]]],
+       ["q", "What should I do next?"],
+       ["a", "Simply add your data, and your chatbot will be ready."]]],
     ["Add your data", "PDF · Excel · Word · Text",
       [["a", "📄 price-list.pdf added ✓"],
        ["a", "📊 timings.xlsx added ✓"],
        ["a", "Your chatbot now knows your prices and timings."]]],
     ["Test your chatbot", "Ask like a customer",
-      [["q", "Laser ka price kya hai?"],
+      [["q", "What is the laser treatment price?"],
        ["a", "Laser treatment costs ₹2,999 per session."],
-       ["q", "Aur shoes milte hain?"],
+       ["q", "Do you also sell shoes?"],
        ["a", "That is not in our information. Please call the clinic."]]],
     ["Put it live", "One line of code",
       [["a", "Copy the widget code from your dashboard."],
@@ -1312,13 +1312,13 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   var tabs = [
     ["Your data, your answers", "Upload PDF, Excel, Word or text. The AI reads your files and answers only from them — prices, timings, services, offers. Update a file and answers update with it.",
       '<div class="mock-row">📄<span>price-list.pdf<small>Updated today</small></span><span class="ok">✓</span></div><div class="mock-row">📊<span>timings.xlsx<small>Opening hours</small></span><span class="ok">✓</span></div>'],
-    ["Website widget", "One line of code puts a chat button on your website. Customers ask in their own words — Hindi, Hinglish or English — and get a clear answer in seconds.",
+    ["Website widget", "One line of code puts a chat button on your website. Customers ask in their own words and get a clear answer in seconds.",
       '<div class="code-line">&lt;script src="…/widget.js"&gt;&lt;/script&gt;</div><div class="mock-row" style="margin-top:1rem">💬<span>Chat button on your site<small>Bottom corner of your site</small></span><span class="ok">On</span></div>'],
     ["Question packet", "A fixed packet of questions every month, like a mobile recharge. No per-message confusion, no surprise bill at month end.",
       '<p class="muted" style="margin:0">Questions left</p><div class="big-num">742 <span style="font-size:1.1rem;color:var(--muted)">/ 1,000</span></div><div class="meter"><i style="width:74%"></i></div>'],
     ["Low-question alerts", "When 100 questions remain, your dashboard shows a clear warning and an email goes out. Add an extra packet in one tap — or do nothing, your choice.",
       '<div class="mock-row">🔔<span>Only 100 questions left<small>Extra packet: 500 for ₹749</small></span><span class="ok">Alert on</span></div>'],
-    ["Spam protection", "Fast-fire spam is paused, repeat questions are answered free from memory, and faltu questions are turned away without touching your packet.",
+    ["Spam protection", "Fast-fire spam is paused, repeat questions are answered free from memory, and off-topic questions are turned away without touching your packet.",
       '<div class="mock-row">🛡️<span>Spam stopped<small>This month</small></span><span class="ok">38</span></div><div class="mock-row">♻️<span>Repeats answered free<small>No packet cut</small></span><span class="ok">112</span></div>'],
     ["Private dashboard", "Every business gets its own dashboard — data, packet, plan and widget code. Your files are never visible to another business.",
       '<div class="mock-row">📊<span>Your dashboard<small>Data · Packet · Plan · Widget</small></span><span class="ok">Private</span></div>'],
