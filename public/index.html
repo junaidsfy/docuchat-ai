@@ -63,10 +63,20 @@ nav.main a:hover{color:var(--ink)}
   width:44px;height:44px;font-size:1.25rem;cursor:pointer;color:var(--ink)}
 
 /* ---------- Hero ---------- */
-.hero{background:linear-gradient(180deg,#fff 0%,var(--pale) 78%,var(--cream) 100%);
-  padding-top:clamp(3.5rem,7vw,6rem);padding-bottom:clamp(3.5rem,7vw,5.5rem);position:relative}
-.hero-folder{position:absolute;right:max(3vw,12px);top:26px;width:clamp(84px,11vw,150px);
-  filter:drop-shadow(0 18px 24px rgba(16,12,66,.28));pointer-events:none}
+.hero{background:linear-gradient(180deg,#fdfdff 0%,#f4f5ff 62%,var(--cream) 100%);
+  padding-top:clamp(3.5rem,7vw,6rem);padding-bottom:clamp(3.5rem,7vw,5.5rem);
+  position:relative;overflow:hidden;isolation:isolate}
+.hero .wrap{position:relative;z-index:2}
+/* Bikhre hue neele folder, hawa/space mein dheere tairte hue (screenshot jaisa) */
+.hero-folders{position:absolute;inset:0;z-index:1;pointer-events:none;
+  font-size:clamp(6px,1.02vw,13px)}
+.hero-folders img{position:absolute;left:var(--x);top:var(--y);width:calc(var(--s)*1em);
+  opacity:var(--o,.96);filter:drop-shadow(0 14px 18px rgba(16,12,66,.26));
+  animation:folder-float var(--d,7s) ease-in-out var(--delay,0s) infinite alternate;
+  will-change:transform}
+@keyframes folder-float{
+  from{transform:translate3d(0,0,0) rotate(var(--r,0deg))}
+  to{transform:translate3d(var(--dx,10px),var(--dy,-16px),0) rotate(calc(var(--r,0deg) + 7deg))}}
 .hero-cta{display:flex;flex-wrap:wrap;gap:.9rem;justify-content:center;margin-top:2.3rem}
 .trust{display:flex;flex-wrap:wrap;gap:.6rem 2rem;justify-content:center;margin-top:1.6rem;
   color:var(--muted);font-weight:600;font-size:.96rem}
@@ -278,7 +288,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   .stats,.proof,.price-grid{grid-template-columns:1fr}
   .price-card.featured{transform:none}
   .footer-grid{grid-template-columns:1fr 1fr}
-  .hero-folder{opacity:.55}
+  .hero-folders{font-size:8px}
 }
 .split>*,.tab-panel>*,.suite>*,.journey>*,.demo-panel>*,.signup-card>*,.price-grid>*,.proof>*{min-width:0}
 .msg{overflow-wrap:anywhere}
@@ -321,7 +331,9 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
 
   /* Hero */
   .hero{padding-top:2.6rem;padding-bottom:3rem}
-  .hero-folder{width:48px;top:10px;right:8px;opacity:.85}
+  .hero-folders{font-size:6.5px}
+  .hero-folders img:nth-child(3n){display:none}
+  .hero-folders img{opacity:.75}
   .hero .eyebrow{font-size:10.5px;padding-inline:.7rem}
   .hero .lede{max-width:21rem}
   .hero-cta{flex-direction:column;flex-wrap:nowrap;gap:12px;margin-top:1.7rem}
@@ -506,6 +518,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .marquee{animation:none;flex-wrap:wrap;width:auto;justify-content:center}
+  .hero-folders img{animation:none}
   .btn{transition:none}
 }
 </style>
@@ -531,7 +544,28 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
 <main id="top">
 <!-- ================= HERO ================= -->
 <section class="hero">
-  <img class="hero-folder" src="/folder.webp" alt="" aria-hidden="true" />
+  <div class="hero-folders" aria-hidden="true">
+    <img src="/folder.webp" alt="" style="--x:1.5%;--y:6%;--s:9.5;--r:-10deg;--d:7.5s;--delay:-1s;--dx:12px;--dy:-18px;--o:0.96" />
+    <img src="/folder.webp" alt="" style="--x:11%;--y:24%;--s:4.6;--r:8deg;--d:6s;--delay:-3s;--dx:-10px;--dy:-14px;--o:0.9" />
+    <img src="/folder.webp" alt="" style="--x:2.5%;--y:40%;--s:10;--r:7deg;--d:8.5s;--delay:-2s;--dx:14px;--dy:-20px;--o:0.96" />
+    <img src="/folder.webp" alt="" style="--x:13%;--y:56%;--s:3.6;--r:-14deg;--d:5.5s;--delay:-4s;--dx:-8px;--dy:-12px;--o:0.85" />
+    <img src="/folder.webp" alt="" style="--x:1%;--y:64%;--s:7.6;--r:-12deg;--d:7s;--delay:-5s;--dx:10px;--dy:-16px;--o:0.94" />
+    <img src="/folder.webp" alt="" style="--x:7%;--y:82%;--s:10.5;--r:9deg;--d:9s;--delay:-1.5s;--dx:-14px;--dy:-18px;--o:0.96" />
+    <img src="/folder.webp" alt="" style="--x:17%;--y:12%;--s:3;--r:14deg;--d:5s;--delay:-2.5s;--dx:8px;--dy:-10px;--o:0.8" />
+    <img src="/folder.webp" alt="" style="--x:18%;--y:72%;--s:4.2;--r:-8deg;--d:6.5s;--delay:-3.5s;--dx:12px;--dy:-14px;--o:0.88" />
+    <img src="/folder.webp" alt="" style="--x:89%;--y:4%;--s:8.6;--r:11deg;--d:7.8s;--delay:-2s;--dx:-12px;--dy:-18px;--o:0.96" />
+    <img src="/folder.webp" alt="" style="--x:81%;--y:20%;--s:4.4;--r:-9deg;--d:6.2s;--delay:-4.5s;--dx:10px;--dy:-12px;--o:0.9" />
+    <img src="/folder.webp" alt="" style="--x:91.5%;--y:32%;--s:10.2;--r:-7deg;--d:8.8s;--delay:-1s;--dx:-14px;--dy:-20px;--o:0.96" />
+    <img src="/folder.webp" alt="" style="--x:83%;--y:50%;--s:3.8;--r:13deg;--d:5.6s;--delay:-3s;--dx:-8px;--dy:-12px;--o:0.85" />
+    <img src="/folder.webp" alt="" style="--x:93%;--y:60%;--s:7.8;--r:8deg;--d:7.2s;--delay:-5.5s;--dx:-10px;--dy:-16px;--o:0.94" />
+    <img src="/folder.webp" alt="" style="--x:87%;--y:79%;--s:11;--r:-11deg;--d:9.2s;--delay:-2.2s;--dx:-14px;--dy:-18px;--o:0.96" />
+    <img src="/folder.webp" alt="" style="--x:75%;--y:9%;--s:2.8;--r:-15deg;--d:5.2s;--delay:-1.8s;--dx:8px;--dy:-10px;--o:0.8" />
+    <img src="/folder.webp" alt="" style="--x:74%;--y:67%;--s:4.1;--r:10deg;--d:6.8s;--delay:-4s;--dx:-12px;--dy:-14px;--o:0.88" />
+    <img src="/folder.webp" alt="" style="--x:24%;--y:5%;--s:2.6;--r:6deg;--d:5.8s;--delay:-3.2s;--dx:9px;--dy:-11px;--o:0.75" />
+    <img src="/folder.webp" alt="" style="--x:68%;--y:4%;--s:3.1;--r:-6deg;--d:6.4s;--delay:-2.8s;--dx:-9px;--dy:-12px;--o:0.75" />
+    <img src="/folder.webp" alt="" style="--x:20%;--y:90%;--s:3.4;--r:-10deg;--d:7.4s;--delay:-1.2s;--dx:11px;--dy:-13px;--o:0.8" />
+    <img src="/folder.webp" alt="" style="--x:71%;--y:91%;--s:3.7;--r:12deg;--d:8.1s;--delay:-4.2s;--dx:-11px;--dy:-15px;--o:0.8" />
+  </div>
   <div class="wrap center">
     <p class="eyebrow">AI chatbot for small businesses</p>
     <h1>Your business,<br /><span class="accent">answering itself.</span></h1>
