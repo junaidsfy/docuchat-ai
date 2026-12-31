@@ -130,6 +130,14 @@ nav.main a:hover{color:var(--ink)}
 @keyframes folder-float{
   from{transform:translate3d(0,0,0) rotate(var(--r,0deg))}
   to{transform:translate3d(var(--dx,10px),var(--dy,-16px),0) rotate(calc(var(--r,0deg) + 7deg))}}
+/* Desktop par bhi mobile jaisa saaf float: badi screen par movement thoda bada */
+@media (min-width:641px){
+  .hero-folders img,.hero-folders .sheet{animation-name:folder-float-desktop}
+}
+@keyframes folder-float-desktop{
+  from{transform:translate3d(0,0,0) rotate(var(--r,0deg))}
+  to{transform:translate3d(calc(var(--dx,10px)*1.8),calc(var(--dy,-16px)*1.8),0)
+    rotate(calc(var(--r,0deg) + 7deg))}}
 .hero-cta{display:flex;flex-wrap:wrap;gap:.9rem;justify-content:center;margin-top:2.3rem}
 .trust{display:flex;flex-wrap:wrap;gap:.6rem 2rem;justify-content:center;margin-top:1.6rem;
   color:var(--muted);font-weight:600;font-size:.96rem}
@@ -576,6 +584,11 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   .marquee{animation:none;flex-wrap:wrap;width:auto;justify-content:center}
   .hero-folders img,.hero-folders .sheet{animation:none}
   .btn{transition:none}
+}
+/* Owner ki pasand: desktop hero ke folder/page hamesha float karein */
+@media (min-width:641px) and (prefers-reduced-motion:reduce){
+  .hero-folders img,.hero-folders .sheet{
+    animation:folder-float-desktop var(--d,7s) ease-in-out var(--delay,0s) infinite alternate}
 }
 </style>
 

@@ -10,6 +10,7 @@ ok("landing par personal baatein nahi (trial shartein/pehle client)", !/7-day|se
 ok("landing par AI-status green dot nahi", !index.includes("ai-dot") && !index.includes("ai-status") && !index.includes("AI is live") && !index.includes("team is online") && !index.includes("/api/status") && !index.includes("live-tag"));
 ok("website likhai proper English, Hinglish nahi", !/Data daalo|Chatbot taiyaar|Price kitna|Timing kya|faltu|Bhaiya|Namaste|ka price|hai kya|shuru karun/i.test(index + app));
 ok("purana design wapas (eyebrow, box card, marquee, sticky CTA)", index.includes('class="eyebrow"') && index.includes('class="suite-card"') && index.includes('class="marquee"') && index.includes("mobile-sticky-cta"));
+ok("desktop hero folder/page float", index.includes("@media (min-width:641px)") && index.includes("animation-name:folder-float-desktop") && index.includes("@keyframes folder-float-desktop") && index.includes("@media (min-width:641px) and (prefers-reduced-motion:reduce)"));
 ok("landing whatsapp coming soon, instagram chatbot", index.includes("WhatsApp coming soon") && index.includes("Instagram chatbot"));
 ok("landing whatsapp choice wala jhooth nahi", !index.includes("Website, WhatsApp or Instagram — your choice"));
 ok("landing email alert ka jhootha daava nahi", !index.includes("Dashboard + email warning"));
