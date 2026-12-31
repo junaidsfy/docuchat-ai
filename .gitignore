@@ -9,3 +9,4 @@ shot-*.png
 *.log
 *.log.err
 dom-*.txt*
+shots/

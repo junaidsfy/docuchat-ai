@@ -980,7 +980,17 @@ export async function onRequest(context) {
       const channels = { ...publicBusiness(business).channels, [channel]: true };
       await db.prepare("UPDATE businesses SET channels = ? WHERE id = ?")
         .bind(JSON.stringify(channels), business.id).run();
-      return json({ ok: true, channel, accountTail: externalId.slice(-4) });
+      // WhatsApp: app ko us WABA se subscribe karna zaroori hai, warna
+      // Meta message webhook par bhejta hi nahi (chup-chaap drop).
+      let subscribed = null;
+      const wabaId = String(b.wabaId || "").trim();
+      if (channel === "whatsapp" && /^[0-9]{5,25}$/.test(wabaId)) {
+        const r = await fetch(`https://graph.facebook.com/v21.0/${wabaId}/subscribed_apps`, {
+          method: "POST", headers: { Authorization: `Bearer ${token}` },
+        }).catch(() => null);
+        subscribed = !!r?.ok;
+      }
+      return json({ ok: true, channel, accountTail: externalId.slice(-4), subscribed });
     }
     if (path === "/api/business/channels/disconnect" && method === "POST") {
       const channel = String((await body()).channel || "");
