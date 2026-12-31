@@ -1,5 +1,6 @@
 // DocuChat AI backend — Cloudflare Pages Functions.
-// Secrets (Cloudflare only, never in code): GEMINI_API_KEY,
+// Secrets (Cloudflare only, never in code): GEMINI_API_KEY, GROQ_API_KEY,
+// OPENROUTER_API_KEY (AI fallback: Gemini -> Groq -> OpenRouter),
 // RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
 // META_APP_SECRET, META_WEBHOOK_VERIFY_TOKEN, CHANNEL_ENCRYPTION_KEY
 // (Phase 3 Instagram + Phase 4 WhatsApp; channel tokens encrypted at rest).
@@ -217,25 +218,87 @@ function topChunks(question, docs, limit = 4) {
   return (positive.length ? positive : ranked).slice(0, limit);
 }
 
-async function askGemini(env, question, context) {
-  const prompt =
-    "You are DocuChat AI. Answer the user's question using only the information below.\nRules:\n" +
+function buildPrompt(question, context) {
+  return "You are DocuChat AI. Answer the user's question using only the information below.\nRules:\n" +
     "1. Always reply in clear, proper English, even if the question or the information is in another language.\n" +
     "2. Use only the information below. Do not add anything from outside it.\n" +
     "3. Never mention documents, sources, sections, or where the information came from. No citations, no labels, no headings.\n" +
     "4. Keep the answer short and clear, in plain text.\n" +
     `5. If the answer is not in the information, reply exactly: "${NOT_AVAILABLE}"\n\n` +
     "Information:\n" + context + "\n\nQuestion: " + question;
+}
+
+async function askGemini(env, question, context) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 800 } }),
+    body: JSON.stringify({ contents: [{ parts: [{ text: buildPrompt(question, context) }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 800 } }),
   });
   if (!res.ok) throw new Error("gemini-http-" + res.status);
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
   if (!text) throw new Error("gemini-empty");
   return text;
+}
+
+// Groq aur OpenRouter dono OpenAI jaisi API dete hain — ek hi tareeka,
+// wahi prompt, wahi jawab ka format. Model env se badal sakte ho.
+async function askOpenAIStyle(env, provider, question, context) {
+  const cfg = provider === "groq"
+    ? { url: "https://api.groq.com/openai/v1/chat/completions", key: env.GROQ_API_KEY,
+        model: env.GROQ_MODEL || "llama-3.3-70b-versatile", headers: {} }
+    : { url: "https://openrouter.ai/api/v1/chat/completions", key: env.OPENROUTER_API_KEY,
+        model: env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct:free",
+        headers: { "HTTP-Referer": "https://saas-phase1.docuchat-ai-junaid.pages.dev", "X-Title": "DocuChat AI" } };
+  const res = await fetch(cfg.url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${cfg.key}`, ...cfg.headers },
+    body: JSON.stringify({
+      model: cfg.model,
+      messages: [{ role: "user", content: buildPrompt(question, context) }],
+      temperature: 0.2, max_tokens: 800,
+    }),
+  });
+  if (!res.ok) throw new Error(provider + "-http-" + res.status);
+  const data = await res.json();
+  const text = String(data?.choices?.[0]?.message?.content || "").trim();
+  if (!text) throw new Error(provider + "-empty");
+  return text;
+}
+
+const AI_PROVIDERS = [
+  { name: "gemini", keyOf: (env) => env.GEMINI_API_KEY, ask: askGemini },
+  { name: "groq", keyOf: (env) => env.GROQ_API_KEY, ask: (env, q, c) => askOpenAIStyle(env, "groq", q, c) },
+  { name: "openrouter", keyOf: (env) => env.OPENROUTER_API_KEY, ask: (env, q, c) => askOpenAIStyle(env, "openrouter", q, c) },
+];
+function aiProvidersReady(env) {
+  return AI_PROVIDERS.filter((p) => p.keyOf(env));
+}
+function hasAnyAIKey(env) {
+  return aiProvidersReady(env).length > 0;
+}
+
+// Pehle Gemini, limit/error aaye to Groq, phir OpenRouter.
+// Teeno fail hon to error — packet wapas milta hai, kata nahi rehta.
+async function askAI(env, question, context) {
+  const providers = aiProvidersReady(env);
+  if (!providers.length) throw new Error("ai-no-key");
+  const errors = [];
+  for (const provider of providers) {
+    try {
+      return await provider.ask(env, question, context);
+    } catch (err) {
+      errors.push(String(err.message || err));
+      // Sirf Gemini hai aur minute-limit lagi: thoda ruk kar ek baar phir
+      if (providers.length === 1 && errors[0].includes("429")) {
+        await new Promise((r) => setTimeout(r, 2000));
+        return provider.ask(env, question, context);
+      }
+    }
+  }
+  const fail = new Error("ai-all-failed");
+  fail.allRateLimited = errors.every((e) => e.includes("429"));
+  throw fail;
 }
 
 function sessionCookie(token) {
@@ -375,19 +438,8 @@ async function withGeminiSlot(env, fn) {
     if (next) next.resolve();
   }
 }
-async function askGeminiQueued(env, question, context) {
-  return withGeminiSlot(env, async () => {
-    try {
-      return await askGemini(env, question, context);
-    } catch (err) {
-      if (String(err.message).includes("429")) {
-        // key ki minute-limit lagi: thoda ruk kar ek baar phir
-        await new Promise((r) => setTimeout(r, 2000));
-        return askGemini(env, question, context);
-      }
-      throw err;
-    }
-  });
+async function askAIQueued(env, question, context) {
+  return withGeminiSlot(env, () => askAI(env, question, context));
 }
 
 async function takeQuestion(db, business) {
@@ -442,7 +494,7 @@ async function answerForBusiness(env, db, business, question, opts = {}) {
     //    packet bhi nahi katega. Baar-baar ho to owner ka number.
     return { status: 200, body: { ...(await offTopicReply(db, business, visitor)), questionsLeft: await leftNow() } };
   }
-  if (!env.GEMINI_API_KEY) return { status: 503, body: { error: "AI is offline right now. Please try again shortly." } };
+  if (!hasAnyAIKey(env)) return { status: 503, body: { error: "AI is offline right now. Please try again shortly." } };
 
   if (!owner) {
     // 4) poore platform par bheed ka backstop
@@ -469,7 +521,7 @@ async function answerForBusiness(env, db, business, question, opts = {}) {
     } };
   }
   try {
-    const answer = await askGeminiQueued(env, question, top.map((r) => r.text).join("\n\n---\n\n"));
+    const answer = await askAIQueued(env, question, top.map((r) => r.text).join("\n\n---\n\n"));
     const fresh = await db.prepare("SELECT questions_limit, questions_used FROM businesses WHERE id = ?").bind(business.id).first();
     const left = Math.max(0, fresh.questions_limit - fresh.questions_used);
     const level = await maybeSendLowAlert(env, db, business).catch(() => alertLevel(fresh.questions_limit, fresh.questions_used));
@@ -489,14 +541,19 @@ async function answerForBusiness(env, db, business, question, opts = {}) {
     return { status: 200, body: { answer, questionsLeft: left, lowQuestions: level === "low", questionsOver: level === "zero" } };
   } catch (err) {
     await refundQuestion(db, business.id);
-    if (err.message === "busy" || String(err.message).includes("429")) {
+    if (err.message === "busy" || err.allRateLimited || String(err.message).includes("429")) {
       await logAsk(db, business.id, visitor, "busy");
       return { status: 200, body: {
         answer: withOwnerLine(business, "Many customers are asking right now. Please try again in a minute."),
         busy: true, questionsLeft: await leftNow(), ...ownerContact(business),
       } };
     }
-    throw err;
+    // teeno AI fail: saaf message, packet kata nahi (refund ho gaya)
+    await logAsk(db, business.id, visitor, "ai_offline");
+    return { status: 200, body: {
+      answer: withOwnerLine(business, "AI is offline right now. Please try again shortly."),
+      aiOffline: true, questionsLeft: await leftNow(), ...ownerContact(business),
+    } };
   }
 }
 function alertLevel(limit, used) {
@@ -805,12 +862,26 @@ export async function onRequest(context) {
     const db = env.DB;
 
     if (path === "/api/status" && method === "GET") {
-      if (!env.GEMINI_API_KEY) return json({ live: false, reason: "no-key" });
-      if (statusCache && Date.now() - statusCache.at < 60000) return json({ live: statusCache.live });
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}`,
-        { headers: { "x-goog-api-key": env.GEMINI_API_KEY } });
-      statusCache = { live: res.ok, at: Date.now() };
-      return json({ live: res.ok });
+      const providers = {
+        gemini: !!env.GEMINI_API_KEY, groq: !!env.GROQ_API_KEY, openrouter: !!env.OPENROUTER_API_KEY,
+      };
+      if (!hasAnyAIKey(env)) return json({ live: false, reason: "no-key", providers });
+      if (statusCache && Date.now() - statusCache.at < 60000) {
+        return json({ live: statusCache.live, providers });
+      }
+      // pehle lage hue provider ko halka sa check karo (quota nahi katta)
+      const checks = [
+        env.GEMINI_API_KEY && fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}`,
+          { headers: { "x-goog-api-key": env.GEMINI_API_KEY } }),
+        env.GROQ_API_KEY && fetch("https://api.groq.com/openai/v1/models",
+          { headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` } }),
+        env.OPENROUTER_API_KEY && fetch("https://openrouter.ai/api/v1/auth/key",
+          { headers: { Authorization: `Bearer ${env.OPENROUTER_API_KEY}` } }),
+      ].filter(Boolean);
+      const results = await Promise.all(checks.map((c) => c.then((r) => r.ok).catch(() => false)));
+      const live = results.some(Boolean);
+      statusCache = { live, at: Date.now() };
+      return json({ live, providers });
     }
     if (path === "/api/documents" && method === "GET") return json({ docs: await getDocuments(db, null) });
     if (path === "/api/documents" && method === "PUT") {
@@ -826,7 +897,7 @@ export async function onRequest(context) {
     if (path === "/api/ask" && method === "POST") {
       const question = String((await body()).question || "").trim().slice(0, 1000);
       if (!question) return json({ error: "question required" }, 400);
-      if (!env.GEMINI_API_KEY) return json({ error: "AI is offline" }, 503);
+      if (!hasAnyAIKey(env)) return json({ error: "AI is offline" }, 503);
       // demo sawal par bhi rate limit — koi API quota na kha jaye
       const visitor = await sha256Hex("demo:" + visitorIp(request));
       const recent = await db.prepare(
@@ -838,7 +909,12 @@ export async function onRequest(context) {
       const docs = await getDocuments(db, null);
       const top = topChunks(question, docs);
       if (!top.length) return json({ answer: NOT_AVAILABLE });
-      const answer = await askGeminiQueued(env, question, top.map((r) => r.text).join("\n\n---\n\n"));
+      let answer;
+      try {
+        answer = await askAIQueued(env, question, top.map((r) => r.text).join("\n\n---\n\n"));
+      } catch {
+        return json({ error: "AI is offline right now. Please try again shortly." }, 503);
+      }
       await logAsk(db, "demo", visitor, "answered");
       return json({ answer });
     }
@@ -1242,6 +1318,25 @@ export async function onRequest(context) {
       if (bad) return json({ error: bad }, 400);
       await putDocuments(db, b.docs, business.id);
       return json({ ok: true, docs: b.docs.length });
+    }
+    if (path === "/api/business/ai-test" && method === "POST") {
+      // sirf login wala owner; minute mein 5 baar se zyada nahi
+      const recent = await db.prepare(
+        "SELECT COUNT(*) AS n FROM ask_log WHERE business_id = ? AND kind = 'ai_test' AND ts > ?"
+      ).bind(business.id, Date.now() - 60000).first();
+      if ((recent?.n || 0) >= 5) return json({ error: "Please wait a minute, then test again." }, 429);
+      await logAsk(db, business.id, "owner", "ai_test");
+      const result = {};
+      for (const provider of AI_PROVIDERS) {
+        if (!provider.keyOf(env)) { result[provider.name] = "no-key"; continue; }
+        try {
+          await provider.ask(env, "What does OK mean here?", "OK means the AI is working.");
+          result[provider.name] = "ok";
+        } catch {
+          result[provider.name] = "fail";
+        }
+      }
+      return json({ providers: result });
     }
     if (path === "/api/business/ask" && method === "POST") {
       const question = String((await body()).question || "").trim().slice(0, 1000);
