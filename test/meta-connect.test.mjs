@@ -183,9 +183,9 @@ check("dashboard instagram one-button", app.includes('id="conn-instagram-btn"')
   && app.includes("/api/auth/meta/start"));
 check("dashboard whatsapp coming soon", app.includes('id="badge-whatsapp">Coming soon'));
 check("dashboard website copy button", app.includes('id="copy-code-card"'));
-check("landing whatsapp coming soon, instagram live",
+check("landing whatsapp coming soon, instagram chatbot (live tag nahi)",
   index.includes("WhatsApp chatbot <span class=\"soon\">Coming soon</span>")
-  && index.includes("Instagram chatbot <span class=\"live-tag\">Live</span>"));
+  && index.includes("<h3>Instagram chatbot</h3>") && !index.includes("live-tag"));
 
 console.log(`\n${passed}/${passed + failed} PASS`);
 process.exit(failed ? 1 : 0);

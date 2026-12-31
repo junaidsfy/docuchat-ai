@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://saas-phase1.docuchat-ai-junaid.pages.dev/demo-poster.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="DocuChat AI — Your business, answering itself" />
-<meta name="twitter:description" content="AI chatbot for small businesses, answering from your own data. 7-day free trial, 200 questions." />
+<meta name="twitter:description" content="AI chatbot for small businesses, answering from your own data on your website and Instagram." />
 <meta name="twitter:image" content="https://saas-phase1.docuchat-ai-junaid.pages.dev/demo-poster.jpg" />
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DocuChat AI","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"AI chatbot for small businesses that answers customer questions from the business's own data on its website and Instagram.","offers":{"@type":"Offer","price":"1499","priceCurrency":"INR"}}</script>
 <title>DocuChat AI — Your business, answering itself</title>
@@ -54,8 +54,6 @@ h1 .accent,h2 .accent{color:var(--bright)}
 .btn-white{background:#fff;color:var(--deep);border-color:#fff}
 .btn-white:hover{background:var(--pale)}
 .soon{display:inline-block;padding:.22rem .7rem;border-radius:999px;background:#fff3d6;color:#8a5b00;
-  font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;vertical-align:.18em}
-.live-tag{display:inline-block;padding:.22rem .7rem;border-radius:999px;background:#dcf7e7;color:#0d6e38;
   font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;vertical-align:.18em}
 
 /* ---------- Header ---------- */
@@ -153,11 +151,7 @@ body.menu-open{overflow:hidden}
 .demo-row small{color:var(--muted);line-height:1.4;display:block;margin-top:.15rem}
 .demo-chat{display:flex;flex-direction:column;min-height:430px}
 .demo-chat-head{display:flex;align-items:center;gap:.7rem;padding:1.05rem 1.5rem;background:var(--royal);color:#fff}
-.demo-chat-head .dot{width:11px;height:11px;border-radius:50%;background:#8d8aa8;flex-shrink:0}
-.demo-chat-head .dot.on{background:#30d158;box-shadow:0 0 0 4px rgba(48,209,88,.25)}
-.demo-chat-head .dot.off{background:#ff453a}
 .demo-chat-head strong{font-size:1.02rem}
-.demo-chat-head small{margin-left:auto;color:#c9ccff;font-weight:600}
 .demo-msgs{flex:1;padding:1.6rem;display:flex;flex-direction:column;gap:1rem;background:linear-gradient(180deg,#fff,var(--pale))}
 .msg{max-width:78%;padding:.85rem 1.15rem;border-radius:20px;line-height:1.5;font-size:1rem}
 .msg.q{align-self:flex-end;background:var(--royal);color:#fff;border-bottom-right-radius:6px}
@@ -428,10 +422,6 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   .trust span:last-child{flex-basis:100%}
   .demo-panel{margin-top:2.2rem;border-radius:24px;display:flex;flex-direction:column}
   .mobile-prompt{display:block;padding:1rem 1rem .25rem;background:var(--pale2);text-align:center}
-  .mobile-prompt .status-label{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;
-    text-transform:uppercase;color:var(--muted);margin-bottom:.75rem}
-  .mobile-prompt .status-label::before{content:"";display:inline-block;width:8px;height:8px;
-    border-radius:50%;background:var(--green);margin-right:.45rem}
   .prompt-bar{display:flex;align-items:center;gap:.7rem;background:#fff;border:1px solid var(--line);
     border-radius:16px;padding:.55rem .55rem .55rem 1rem;min-height:56px;text-align:left;
     color:var(--muted);font-size:14.5px;box-shadow:0 10px 26px rgba(16,12,66,.07)}
@@ -939,6 +929,77 @@ nav.main{transform:none}
   .suite-mock{padding:1rem 1.1rem .2rem}
   footer{padding-bottom:2.4rem}
 }
+
+/* ---------- Personal baatein gayab + mobile aur chhota/saaf ----------
+   Landing par personal/planning wali baatein nahi dikhti. Box ke andar box poori tarah band: card ki
+   satah/parchhai bhi gayab, sirf khuli likhai aur hairline. */
+.demo-panel,.suite-card,.proof-card,.price-card:not(.featured),.form-card,
+.signup-card,.visual,.tab-panel,.phone{background:transparent;border:none;box-shadow:none}
+.suite-mock{background:transparent}
+.msg.a{background:transparent;border:none}
+@media (prefers-reduced-motion:no-preference){
+  .hero .eyebrow,.hero h1,.hero .lede,.hero-cta,.trust{animation:zoom-in .6s ease both}
+  @keyframes zoom-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+  .demo-msgs .msg,.phone-body .msg{animation:msg-zoom .38s ease both}
+  @keyframes msg-zoom{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+  .js-reveal .reveal{opacity:0;transform:scale(.97);
+    transition:opacity .55s ease,transform .55s ease}
+  .js-reveal .reveal.in{opacity:1;transform:scale(1)}
+}
+@media (max-width:640px){
+  .wrap{padding-inline:16px}
+  section{padding:32px 0}
+  h1{font-size:28px;line-height:1.12}
+  h2{font-size:22px;line-height:1.18}
+  .lede{font-size:14px;line-height:1.55}
+  .eyebrow{font-size:10px}
+  .btn{min-height:46px;font-size:14.5px;padding:.65rem 1.05rem}
+  .brand{font-size:.95rem}
+  .hero{padding-top:1.6rem;padding-bottom:1.9rem}
+  .trust{font-size:12px}
+  .demo-panel{margin-top:1.3rem;border-radius:0}
+  .demo-chat-head{padding:.7rem .95rem}
+  .demo-chat-head strong{font-size:.92rem}
+  .msg{font-size:13.5px;padding:.55rem .8rem;line-height:1.45}
+  .msg.a{padding-left:.1rem}
+  .demo-note{font-size:12px}
+  .band{padding:1.9rem 0}
+  .band h2{font-size:20px}
+  .band p{font-size:13.5px}
+  .chip{font-size:.85rem;padding:.45rem .8rem}
+  .stat b{font-size:26px}
+  .stat span{font-size:12px}
+  .acc-btn{font-size:14.5px;padding:.8rem .4rem}
+  .acc-body{font-size:13.5px}
+  .mock-row{font-size:13px;padding:.65rem .1rem}
+  .big-num{font-size:1.8rem}
+  .suite{gap:8px}
+  .suite-mock{padding:.8rem .2rem .1rem}
+  .suite-body{padding:.8rem .2rem 1rem}
+  .suite-body h3{font-size:16.5px}
+  .suite-body p{font-size:13.5px;line-height:1.55}
+  .step h3{font-size:17px}
+  .step p{font-size:14px}
+  .form-card{padding:.4rem 0}
+  .form-card h3{font-size:1.05rem}
+  .form-card p{font-size:13.5px}
+  .checks{font-size:13.5px}
+  .tab-btn{font-size:11.5px;min-height:36px}
+  .tab-panel h3{font-size:17px}
+  .tab-panel p{font-size:14px}
+  .proof-card{padding:1rem .2rem}
+  .proof-card .big{font-size:1.4rem}
+  .proof-card h3{font-size:1.05rem}
+  .proof-card p{font-size:13.5px}
+  .price-card{padding:1.05rem .2rem}
+  .price-card.featured{padding:1.15rem}
+  .price{font-size:1.85rem}
+  .price-card ul{font-size:14px}
+  .price-note{font-size:13.5px}
+  .faq summary{font-size:14px}
+  .faq details p{font-size:13.5px}
+  footer p,footer li{font-size:13.5px}
+}
 </style>
 
 <header>
@@ -1005,18 +1066,17 @@ nav.main{transform:none}
       <a class="btn btn-outline" href="#video">▶ Watch the demo</a>
     </div>
     <div class="trust">
-      <span>7-day free trial</span>
-      <span>Setup free for the first 5 businesses</span>
+      <span>Start free</span>
+      <span>Website + Instagram</span>
       <span>Answers only from your data</span>
     </div>
 
     <div class="demo-panel" id="product">
       <div class="mobile-prompt" aria-hidden="true">
-        <span class="status-label">Your AI team is online</span>
         <div class="prompt-bar"><span>Ask about prices, timings, booking…</span><b>➤</b></div>
       </div>
       <div class="demo-list" role="tablist" aria-label="Sample businesses">
-        <h3>See it answer, live</h3>
+        <h3>See sample answers</h3>
         <button class="demo-row active" data-demo="clinic" role="tab" aria-selected="true">
           <span class="ic">🏥</span><span><strong>Clinic agent</strong>
           <small>Prices, timings, appointments</small></span>
@@ -1036,9 +1096,7 @@ nav.main{transform:none}
       </div>
       <div class="demo-chat">
         <div class="demo-chat-head">
-          <span class="dot" id="ai-dot" aria-hidden="true"></span>
           <strong id="demo-name">Sunrise Clinic</strong>
-          <small id="ai-status">Checking AI…</small>
         </div>
         <div class="demo-msgs" id="demo-msgs" aria-live="polite"></div>
         <p class="demo-note">Sample data shown above. Your chatbot answers from <em>your</em> data —
@@ -1072,7 +1130,7 @@ nav.main{transform:none}
     <div class="stats">
       <div class="stat"><b>10 min</b><span>from signup to a working chatbot, with your own data inside</span></div>
       <div class="stat"><b>24×7</b><span>answers on your website, even when your shop is closed</span></div>
-      <div class="stat"><b>₹0</b><span>setup for the first 5 businesses — then a simple monthly packet</span></div>
+      <div class="stat"><b>1 line</b><span>of code puts the chat button on your website — no developer needed</span></div>
     </div>
     <p class="stats-caption">See how it works<span aria-hidden="true">↓</span></p>
   </div>
@@ -1125,7 +1183,7 @@ nav.main{transform:none}
         <div class="visual-pane" id="v-widget" hidden>
           <p class="muted" style="margin-top:0">Paste this one line on your website:</p>
           <div class="code-line">&lt;script src="https://docuchat-ai-junaid.pages.dev/widget.js" data-business="your-id"&gt;&lt;/script&gt;</div>
-          <div class="mock-row" style="margin-top:1.2rem">💬<span>Chat button appears in the corner<small>Customers tap, ask, and get answers</small></span><span class="ok">Live</span></div>
+          <div class="mock-row" style="margin-top:1.2rem">💬<span>Chat button appears in the corner<small>Customers tap, ask, and get answers</small></span><span class="ok">On</span></div>
           <p class="muted">No website yet? Start with the dashboard link and add the button
             whenever your site is ready.</p>
         </div>
@@ -1175,7 +1233,7 @@ nav.main{transform:none}
           </div>
         </div>
         <div class="suite-body">
-          <h3>Website chatbot <span class="live-tag">Live</span></h3>
+          <h3>Website chatbot</h3>
           <p>A chat button on your website that answers from your data, day and night.
             One line of code to install.</p>
           <a href="/app.html">Try it free →</a>
@@ -1188,7 +1246,7 @@ nav.main{transform:none}
           <div class="mock-row">🔔<span>Low-question alert<small>Dashboard warning</small></span><span class="ok">On</span></div>
         </div>
         <div class="suite-body">
-          <h3>Dashboard &amp; packet <span class="live-tag">Live</span></h3>
+          <h3>Dashboard &amp; packet</h3>
           <p>Your own private dashboard: data, questions left, plan and widget code —
             everything in one place.</p>
           <a href="/app.html">Open dashboard →</a>
@@ -1220,7 +1278,7 @@ nav.main{transform:none}
           </div>
         </div>
         <div class="suite-body">
-          <h3>Instagram chatbot <span class="live-tag">Live</span></h3>
+          <h3>Instagram chatbot</h3>
           <p>DM replies from your own data, so no enquiry waits till morning.
             Connect your account in one tap from your dashboard.</p>
           <a href="#faq">Read the FAQ →</a>
@@ -1267,7 +1325,7 @@ nav.main{transform:none}
       <div id="steps">
         <div class="step active" data-step="0" tabindex="0">
           <span class="num">1</span><div><h3>Sign up free</h3>
-          <p>Create your account with email or Google. Seven-day free trial, 200 questions included.</p><a class="btn step-cta" href="/app.html">Start free →</a></div>
+          <p>Create your account with email or Google, then add your business data.</p><a class="btn step-cta" href="/app.html">Start free →</a></div>
         </div>
         <div class="step" data-step="1" tabindex="0">
           <span class="num">2</span><div><h3>Add your business data</h3>
@@ -1289,7 +1347,7 @@ nav.main{transform:none}
       <div class="dots" id="journey-dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
       <div class="phone" aria-live="polite">
         <div class="phone-head"><span id="phone-title">Welcome to DocuChat AI</span>
-          <small id="phone-sub">Your free trial is ready</small></div>
+          <small id="phone-sub">Your chatbot is ready to set up</small></div>
         <div class="phone-body" id="phone-body"></div>
       </div>
     </div>
@@ -1304,8 +1362,8 @@ nav.main{transform:none}
         <p class="eyebrow">Start free</p>
         <h2>Start growing with your <span class="accent">AI chatbot</span> today</h2>
         <ul class="checks">
-          <li>7-day free trial with 200 questions</li>
-          <li>Setup free for the first 5 businesses</li>
+          <li>Create your account in minutes</li>
+          <li>We help you load your data</li>
           <li>Website and Instagram included — WhatsApp coming soon</li>
           <li>Fixed monthly packet, no surprise bills</li>
         </ul>
@@ -1320,7 +1378,7 @@ nav.main{transform:none}
         <label for="f-phone">Phone / WhatsApp</label>
         <div class="phone-field"><span class="phone-code" aria-hidden="true">+91</span>
           <input id="f-phone" name="phone" type="tel" autocomplete="tel" placeholder="98765 43210" /></div>
-        <button class="btn" type="submit">Start free trial →</button>
+        <button class="btn" type="submit">Start free →</button>
       </form>
     </div>
   </div>
@@ -1360,10 +1418,10 @@ nav.main{transform:none}
           customers ask every day. If the answers are wrong, do not pay us.</p>
       </article>
       <article class="proof-card">
-        <span class="big">First 5 free</span>
-        <h3>Setup free for early businesses</h3>
-        <p>The first five businesses pay no setup fee at all. We set up your data with you
-          and make sure the answers are right.</p>
+        <span class="big">Setup help</span>
+        <h3>We set up with you</h3>
+        <p>Send us your price list and we will help you load it and test the answers
+          before your customers see them.</p>
       </article>
       <article class="proof-card">
         <span class="big">Your data</span>
@@ -1396,7 +1454,7 @@ nav.main{transform:none}
           <li>Spam and repeat protection</li>
           <li>Low-question alerts</li>
         </ul>
-        <a class="btn btn-outline" href="/app.html">Start free trial</a>
+        <a class="btn btn-outline" href="/app.html">Start free</a>
       </article>
       <article class="price-card featured">
         <h3>Growth ⭐ Best value</h3>
@@ -1407,7 +1465,7 @@ nav.main{transform:none}
           <li>Extra packets at the same rate</li>
           <li>Priority setup help</li>
         </ul>
-        <a class="btn btn-white" href="/app.html">Start free trial</a>
+        <a class="btn btn-white" href="/app.html">Start free</a>
       </article>
       <article class="price-card">
         <h3>Pro</h3>
@@ -1419,12 +1477,11 @@ nav.main{transform:none}
           <li>WhatsApp <span class="soon">Coming soon</span></li>
           <li>First help on new features</li>
         </ul>
-        <a class="btn btn-outline" href="/app.html">Start free trial</a>
+        <a class="btn btn-outline" href="/app.html">Start free</a>
       </article>
     </div>
-    <p class="price-note">7-day free trial on every plan · One-time setup ₹999,
-      <strong>free for the first 5 businesses</strong> · Extra packet anytime:
-      500 questions ₹749 · Cancel anytime, no lock-in.</p>
+    <p class="price-note">Extra packet anytime: 500 questions ₹749 ·
+      Cancel anytime, no lock-in.</p>
   </div>
 </section>
 
@@ -1463,9 +1520,6 @@ nav.main{transform:none}
       <details><summary>Do repeat or faltu questions waste my packet?</summary>
         <p>No. Repeat questions are answered free from memory, and questions outside your
         data are turned away without using your packet. Spam is rate-limited automatically.</p></details>
-      <details><summary>Is there a free trial?</summary>
-        <p>Yes — 7 days with 200 questions, no card needed. Setup is normally ₹999 one time,
-        and free for the first five businesses.</p></details>
       <details><summary>How do I pay?</summary>
         <p>UPI, cards and netbanking through Razorpay, from inside your dashboard.
         Cancel anytime — there is no lock-in.</p></details>
@@ -1473,8 +1527,8 @@ nav.main{transform:none}
         <p>Yes. Every business has its own account and dashboard. Your files are never shown
         to another business, and answers to your customers come only from your data.</p></details>
       <details><summary>What if I get stuck setting up?</summary>
-        <p>Send us your price list and we will help you load it and test the answers.
-        The first five businesses get this setup help completely free.</p></details>
+        <p>Send us your price list and we will help you load it and test the answers
+        before your customers see them.</p></details>
     </div>
   </div>
 </section>
@@ -1504,7 +1558,7 @@ nav.main{transform:none}
           Instagram today, WhatsApp soon.</p>
       </div>
       <div><h4>Product</h4><ul>
-        <li><a href="#product">Live demo</a></li>
+        <li><a href="#product">Sample demo</a></li>
         <li><a href="#video">Watch the video</a></li>
         <li><a href="#pricing">Pricing</a></li>
         <li><a href="/app.html">Dashboard login</a></li>
@@ -1637,14 +1691,6 @@ nav.main{transform:none}
   });
   showDemo("clinic");
 
-  /* AI status dot (honest: green only when the AI actually answers) */
-  var dot = document.getElementById("ai-dot");
-  var statusText = document.getElementById("ai-status");
-  fetch("/api/status").then(function (r) { return r.json(); }).then(function (s) {
-    if (s && s.live) { dot.className = "dot on"; statusText.textContent = "AI is live"; }
-    else { dot.className = "dot off"; statusText.textContent = "Sample demo"; }
-  }).catch(function () { dot.className = "dot off"; statusText.textContent = "Sample demo"; });
-
   /* Accordion + visual — changes only when the visitor taps */
   var accItems = Array.prototype.slice.call(document.querySelectorAll(".acc-item"));
   function openAcc(i) {
@@ -1659,9 +1705,9 @@ nav.main{transform:none}
 
   /* Journey steps + sticky phone */
   var phoneData = [
-    ["Welcome to DocuChat AI", "Your free trial is ready",
-      [["a", "Namaste! Your 7-day free trial has started."],
-       ["a", "200 free questions are in your packet."],
+    ["Welcome to DocuChat AI", "Your chatbot is ready to set up",
+      [["a", "Namaste! Your account is ready."],
+       ["a", "Add your price list and timings to begin."],
        ["q", "Ab kya karna hai?"],
        ["a", "Bas apna data daal do. Main taiyaar ho jaunga."]]],
     ["Add your data", "PDF · Excel · Word · Text",
@@ -1707,7 +1753,7 @@ nav.main{transform:none}
     ["Your data, your answers", "Upload PDF, Excel, Word or text. The AI reads your files and answers only from them — prices, timings, services, offers. Update a file and answers update with it.",
       '<div class="mock-row">📄<span>price-list.pdf<small>Updated today</small></span><span class="ok">✓</span></div><div class="mock-row">📊<span>timings.xlsx<small>Opening hours</small></span><span class="ok">✓</span></div>'],
     ["Website widget", "One line of code puts a chat button on your website. Customers ask in their own words — Hindi, Hinglish or English — and get a clear answer in seconds.",
-      '<div class="code-line">&lt;script src="…/widget.js"&gt;&lt;/script&gt;</div><div class="mock-row" style="margin-top:1rem">💬<span>Chat button live<small>Bottom corner of your site</small></span><span class="ok">Live</span></div>'],
+      '<div class="code-line">&lt;script src="…/widget.js"&gt;&lt;/script&gt;</div><div class="mock-row" style="margin-top:1rem">💬<span>Chat button live<small>Bottom corner of your site</small></span><span class="ok">On</span></div>'],
     ["Question packet", "A fixed packet of questions every month, like a mobile recharge. No per-message confusion, no surprise bill at month end.",
       '<p class="muted" style="margin:0">Questions left</p><div class="big-num">742 <span style="font-size:1.1rem;color:var(--muted)">/ 1,000</span></div><div class="meter"><i style="width:74%"></i></div>'],
     ["Low-question alerts", "When 100 questions remain, your dashboard shows a clear warning and an email goes out. Add an extra packet in one tap — or do nothing, your choice.",
@@ -1718,8 +1764,8 @@ nav.main{transform:none}
       '<div class="mock-row">📊<span>Your dashboard<small>Data · Packet · Plan · Widget</small></span><span class="ok">Private</span></div>'],
     ["WhatsApp — coming soon", "The same chatbot on your WhatsApp number is in active development. It will be included in your plan, not sold as a separate add-on.",
       '<div class="mock-row">💬<span>WhatsApp channel<small>In development</small></span><span class="soon">Coming soon</span></div>'],
-    ["Instagram — live", "DM replies from your own data, so enquiries never wait till morning. Connect in one tap from your dashboard, included in your plan.",
-      '<div class="mock-row">📸<span>Instagram channel<small>One-tap connect</small></span><span class="ok">Live</span></div>'],
+    ["Instagram chatbot", "DM replies from your own data, so enquiries never wait till morning. Connect in one tap from your dashboard, included in your plan.",
+      '<div class="mock-row">📸<span>Instagram channel<small>One-tap connect</small></span><span class="ok">On</span></div>'],
     ["Forms, broadcast, catalogue — coming soon", "Lead forms, broadcast messages and a product catalogue are on our roadmap. We mark them clearly as coming soon — we do not sell what is not built.",
       '<div class="mock-row">🧾<span>Forms · Broadcast · Catalogue<small>On the roadmap</small></span><span class="soon">Coming soon</span></div>']
   ];
@@ -1737,7 +1783,7 @@ nav.main{transform:none}
     tabBtns.forEach(function (b, j) { b.classList.toggle("active", j === i); });
     if (!reduced && document.querySelector(".tab-panel").animate) {
       document.querySelector(".tab-panel").animate(
-        [{ opacity: .35, transform: "scale(.99)" }, { opacity: 1, transform: "scale(1)" }],
+        [{ opacity: .35, transform: "scale(.97)" }, { opacity: 1, transform: "scale(1)" }],
         { duration: 260, easing: "ease-out" });
     }
   }

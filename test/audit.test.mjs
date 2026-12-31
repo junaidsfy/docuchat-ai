@@ -6,7 +6,10 @@ const index = readFileSync("public/index.html", "utf8");
 const app = readFileSync("public/app.html", "utf8");
 const widget = readFileSync("public/widget.js", "utf8");
 
-ok("landing trial 200 sach", index.includes("7-day free trial with 200 questions"));
+ok("landing par personal baatein nahi (trial shartein/pehle client)", !/7-day|seven-day|free trial|first 5|first five|setup free/i.test(index) && index.includes("Start free"));
+ok("landing par AI-status green dot nahi", !index.includes("ai-dot") && !index.includes("ai-status") && !index.includes("AI is live") && !index.includes("team is online") && !index.includes("/api/status"));
+ok("mobile font aur chhota, dabbe poori tarah gayab", index.includes("h1{font-size:28px") && index.includes(".demo-panel,.suite-card,.proof-card,.price-card:not(.featured),.form-card,"));
+ok("animation halki zoom in/out", index.includes("@keyframes zoom-in{from{opacity:0;transform:scale(.96)}") && index.includes(".js-reveal .reveal{opacity:0;transform:scale(.97)"));
 ok("landing whatsapp coming soon, instagram live", index.includes("WhatsApp coming soon") && index.includes("Instagram chatbot"));
 ok("landing whatsapp choice wala jhooth nahi", !index.includes("Website, WhatsApp or Instagram — your choice"));
 ok("landing email alert ka jhootha daava nahi", !index.includes("Dashboard + email warning"));
