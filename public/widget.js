@@ -23,7 +23,7 @@
     ".dcw-me{align-self:flex-end;background:#2a2190;color:#fff;border-bottom-right-radius:6px}" +
     ".dcw-ai{align-self:flex-start;background:#fff;border:1px solid rgba(23,20,61,.13);border-bottom-left-radius:6px}" +
     "#dcw-form{display:flex;gap:8px;padding:12px;border-top:1px solid rgba(23,20,61,.13);background:#fff}" +
-    "#dcw-input{flex:1;border:1px solid rgba(23,20,61,.16);border-radius:14px;background:#faf7f0;padding:12px 15px;font-size:15px;outline:none;min-width:0;min-height:48px;font-family:inherit;color:#17143d}" +
+    "#dcw-input{flex:1;border:1px solid rgba(23,20,61,.16);border-radius:14px;background:#faf7f0;padding:12px 15px;font-size:16px;outline:none;min-width:0;min-height:48px;font-family:inherit;color:#17143d}" +
     "#dcw-input:focus{border-color:#3d31c9;background:#fff}" +
     "#dcw-send{border:2px solid #2a2190;border-radius:12px;background:#2a2190;color:#fff;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer;min-height:48px;font-family:inherit}" +
     "#dcw-send:hover{background:#3d31c9}" +
@@ -36,6 +36,8 @@
   btn.id = "dcw-btn";
   btn.type = "button";
   btn.setAttribute("aria-label", "Chat with us");
+  btn.setAttribute("aria-expanded", "false");
+  btn.setAttribute("aria-controls", "dcw-panel");
   btn.textContent = "💬";
 
   var panel = document.createElement("div");
@@ -44,7 +46,7 @@
   panel.setAttribute("aria-label", "Chat");
   panel.innerHTML =
     '<div id="dcw-head"><b id="dcw-name">Chat with us</b><span>Ask anything — we reply instantly</span></div>' +
-    '<div id="dcw-log"></div>' +
+    '<div id="dcw-log" aria-live="polite"></div>' +
     '<form id="dcw-form"><input id="dcw-input" type="text" placeholder="Type your question…" autocomplete="off" aria-label="Type your question" />' +
     '<button id="dcw-send" type="submit">Send</button></form>';
 
@@ -65,6 +67,7 @@
   var greeted = false;
   btn.addEventListener("click", function () {
     panel.classList.toggle("open");
+    btn.setAttribute("aria-expanded", panel.classList.contains("open") ? "true" : "false");
     if (panel.classList.contains("open")) {
       if (!greeted) { greeted = true; addMsg("Hello! Ask me anything about our prices, timings, or services.", "ai"); }
       document.getElementById("dcw-input").focus();
@@ -80,6 +83,14 @@
     log.scrollTop = log.scrollHeight;
     return div;
   }
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && panel.classList.contains("open")) {
+      panel.classList.remove("open");
+      btn.setAttribute("aria-expanded", "false");
+      btn.focus();
+    }
+  });
 
   panel.querySelector("#dcw-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
