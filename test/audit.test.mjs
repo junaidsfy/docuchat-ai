@@ -18,5 +18,8 @@ ok("robots + sitemap hai", existsSync("public/robots.txt") && existsSync("public
 ok("dashboard noindex", app.includes('name="robots" content="noindex"'));
 ok("widget aria-expanded + escape + live region", widget.includes("aria-expanded") && widget.includes("Escape") && widget.includes("aria-live"));
 ok("widget input 16px (iOS zoom nahi)", widget.includes("font-size:16px"));
+ok("mobile menu poori screen + dhundhla peeche", index.includes("nav.main{position:fixed;inset:0") && index.includes("backdrop-filter:blur(22px)"));
+ok("mobile menu band button + escape + scroll lock", index.includes('id="nav-close"') && index.includes('"Escape"') && index.includes("body.menu-open{overflow:hidden}"));
+ok("mobile menu purana sikuda dabba nahi", !index.includes("nav.main{display:none;position:absolute"));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

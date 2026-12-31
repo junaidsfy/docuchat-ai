@@ -73,6 +73,8 @@ nav.main a:hover{color:var(--ink)}
 .header-cta .btn{padding:.62rem 1.35rem;font-size:.94rem}
 .menu-btn{display:none;margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:12px;
   width:44px;height:44px;font-size:1.25rem;cursor:pointer;color:var(--ink)}
+.nav-close,.nav-cta{display:none}
+body.menu-open{overflow:hidden}
 
 /* ---------- Hero ---------- */
 .hero{background:
@@ -326,10 +328,37 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
 
 /* ---------- Responsive ---------- */
 @media (max-width:980px){
-  nav.main{display:none;position:absolute;top:100%;left:0;right:0;background:#fff;flex-direction:column;
-    gap:0;padding:.6rem 5vw 1.2rem;border-bottom:1px solid var(--line)}
-  nav.main.open{display:flex}
-  nav.main a{padding:.85rem 0;border-bottom:1px solid var(--line)}
+  /* Poori screen wala menu: peeche dhundhla, naam bade aur saaf */
+  nav.main{position:fixed;inset:0;z-index:80;justify-self:auto;display:flex;flex-direction:column;
+    gap:0;padding:calc(env(safe-area-inset-top,0px) + 14px) 26px calc(env(safe-area-inset-bottom,0px) + 28px);
+    background:linear-gradient(165deg,rgba(16,12,66,.94),rgba(42,33,144,.92));
+    -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+    opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-10px);
+    transition:opacity .32s ease,transform .32s ease,visibility 0s linear .32s}
+  nav.main.open{opacity:1;visibility:visible;pointer-events:auto;transform:none;
+    transition:opacity .32s ease,transform .32s ease}
+  .nav-close{display:flex;align-items:center;justify-content:center;align-self:flex-end;flex:none;
+    width:46px;height:46px;margin-bottom:1.6rem;border-radius:50%;cursor:pointer;
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);
+    color:#fff;font-size:1.15rem;line-height:1;font-family:inherit}
+  .nav-close:active{background:rgba(255,255,255,.24)}
+  nav.main>a{display:flex;align-items:center;justify-content:space-between;gap:1rem;
+    padding:1.05rem .1rem;border-bottom:1px solid rgba(255,255,255,.16);
+    color:#fff;font-size:clamp(1.7rem,7.5vw,2.2rem);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  nav.main>a::after{content:"→";flex:none;font-size:1.3rem;font-weight:600;color:rgba(255,255,255,.45)}
+  nav.main>a:active{color:var(--sky)}
+  nav.main.open>a,nav.main.open .nav-cta{animation:menu-in .45s cubic-bezier(.22,.8,.3,1) both}
+  nav.main.open>a:nth-of-type(1){animation-delay:.05s}
+  nav.main.open>a:nth-of-type(2){animation-delay:.11s}
+  nav.main.open>a:nth-of-type(3){animation-delay:.17s}
+  nav.main.open>a:nth-of-type(4){animation-delay:.23s}
+  nav.main.open>a:nth-of-type(5){animation-delay:.29s}
+  nav.main.open .nav-cta{animation-delay:.36s}
+  @keyframes menu-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .nav-cta{display:grid;gap:.7rem;margin-top:auto;padding-top:1.6rem}
+  nav.main .nav-cta a{justify-content:center;border-bottom:none;font-size:1rem;padding:.95rem 1.9rem}
+  nav.main .nav-cta a::after{content:none}
+  nav.main .nav-cta .nav-login{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
   .menu-btn{display:block}
   .header-cta .btn-outline{display:none}
   .demo-panel{grid-template-columns:1fr}
@@ -380,7 +409,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   .header-cta{display:none}
   .menu-btn{display:flex;align-items:center;justify-content:center;margin-left:auto;
     width:42px;height:42px;border-radius:12px}
-  nav.main{padding:.4rem 18px 1rem}
+  nav.main{padding-inline:22px}
 
   /* Hero */
   .hero{padding-top:2.6rem;padding-bottom:3rem}
@@ -717,6 +746,8 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   html{scroll-behavior:auto}
   .hero-folders img,.hero-folders .sheet{animation:none}
   .btn{transition:none}
+  nav.main,nav.main.open{transition:none;transform:none}
+  nav.main.open>a,nav.main.open .nav-cta{animation:none}
 }
 </style>
 
@@ -725,11 +756,16 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
     <a class="brand" href="#top"><img src="/folder.webp" alt="" />DocuChat&nbsp;<span>AI</span></a>
     <button class="menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false">☰</button>
     <nav class="main" id="main-nav" aria-label="Main">
+      <button class="nav-close" id="nav-close" aria-label="Close menu">✕</button>
       <a href="#product">Product</a>
       <a href="#features">Features</a>
       <a href="#industries">Industries</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
+      <div class="nav-cta">
+        <a class="btn btn-white" href="/app.html">Start for FREE →</a>
+        <a class="btn nav-login" href="/app.html">Login</a>
+      </div>
     </nav>
     <div class="header-cta">
       <a class="btn btn-outline" href="/app.html">Login</a>
@@ -1320,15 +1356,43 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   "use strict";
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* Mobile menu */
+  /* Mobile menu — poori screen, peeche dhundhla */
   var menuBtn = document.getElementById("menu-btn");
   var nav = document.getElementById("main-nav");
-  menuBtn.addEventListener("click", function () {
-    var open = nav.classList.toggle("open");
+  var navClose = document.getElementById("nav-close");
+  /* Header ke blur ki wajah se fixed menu header ke andar atak jata hai,
+     isliye chhoti screen par nav ko body mein le jao taaki poori screen mile */
+  var headerIn = document.querySelector(".header-in");
+  var headerCta = document.querySelector(".header-cta");
+  var menuMq = window.matchMedia("(max-width: 980px)");
+  function placeNav() {
+    if (menuMq.matches) { document.body.appendChild(nav); }
+    else { setMenu(false); headerIn.insertBefore(nav, headerCta); }
+  }
+  function setMenu(open) {
+    nav.classList.toggle("open", open);
+    document.body.classList.toggle("menu-open", open);
     menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    menuBtn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    if (open) { navClose.focus(); }
+  }
+  placeNav();
+  if (menuMq.addEventListener) { menuMq.addEventListener("change", placeNav); }
+  menuBtn.addEventListener("click", function () {
+    setMenu(!nav.classList.contains("open"));
+  });
+  navClose.addEventListener("click", function () {
+    setMenu(false);
+    menuBtn.focus();
   });
   nav.addEventListener("click", function (e) {
-    if (e.target.tagName === "A") { nav.classList.remove("open"); menuBtn.setAttribute("aria-expanded", "false"); }
+    if (e.target.closest("a")) { setMenu(false); }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && nav.classList.contains("open")) {
+      setMenu(false);
+      menuBtn.focus();
+    }
   });
 
   /* Industries chips — static, no moving marquee (honest list, no fake logos) */
