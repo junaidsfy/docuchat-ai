@@ -102,6 +102,9 @@ async function ensureTables(db) {
   if (bcols.length && !bcols.some((c) => c.name === "contact_phone")) {
     await db.prepare("ALTER TABLE businesses ADD COLUMN contact_phone TEXT").run();
   }
+  if (bcols.length && !bcols.some((c) => c.name === "quick_questions")) {
+    await db.prepare("ALTER TABLE businesses ADD COLUMN quick_questions TEXT").run();
+  }
   // purane trial jinki expiry nahi lagi thi: signup se 7 din
   await db.prepare(
     "UPDATE businesses SET period_end = datetime(created_at, '+7 days') WHERE plan = 'trial' AND period_end IS NULL"
@@ -249,6 +252,21 @@ async function currentUser(db, request) {
 async function businessOf(db, userId) {
   return (await db.prepare("SELECT * FROM businesses WHERE owner_id = ? ORDER BY created_at LIMIT 1").bind(userId).first()) || null;
 }
+// Ready sawal (quick reply options): zyada se zyada 4, har ek 80 akshar.
+// Dashboard se badle ja sakte hain; khaali rakho to options nahi dikhenge.
+function cleanQuickQuestions(input) {
+  if (!Array.isArray(input)) return [];
+  const out = [];
+  for (const item of input) {
+    const q = String(item ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (q && !out.includes(q)) out.push(q);
+    if (out.length >= 4) break;
+  }
+  return out;
+}
+function quickQuestionsOf(b) {
+  try { return cleanQuickQuestions(JSON.parse(b?.quick_questions || "[]")); } catch { return []; }
+}
 function publicBusiness(b) {
   if (!b) return null;
   let channels = { website: true, whatsapp: false, instagram: false };
@@ -259,6 +277,7 @@ function publicBusiness(b) {
     questionsLeft: Math.max(0, b.questions_limit - b.questions_used),
     periodEnd: b.period_end, channels, setupPaid: !!b.setup_paid,
     contactPhone: b.contact_phone || "",
+    quickQuestions: quickQuestionsOf(b),
   };
 }
 async function createBusiness(db, userId, name) {
@@ -540,7 +559,7 @@ async function decryptToken(env, stored) {
     return new TextDecoder().decode(plain);
   } catch { return null; }
 }
-async function sendChannelReply(env, account, to, text) {
+async function sendChannelReply(env, account, to, text, quickQuestions = []) {
   const token = await decryptToken(env, account.token_enc);
   if (!token) return false;
   const bodyText = String(text || "").slice(0, 4000);
@@ -552,11 +571,33 @@ async function sendChannelReply(env, account, to, text) {
       body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body: bodyText } }),
     }).catch(() => null);
   } else {
-    res = await fetch(`https://graph.instagram.com/v21.0/${account.external_id}/messages`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ recipient: { id: to }, message: { text: bodyText } }),
-    }).catch(() => null);
+    // Unified Login token (EAA...) graph.facebook.com par chalta hai,
+    // Instagram Login token graph.instagram.com par — pehle facebook,
+    // fail ho to instagram try karo.
+    // Jawab ke neeche ready sawal (quick replies): button par sirf pehle
+    // 20 akshar dikhte hain, tap par poora sawal payload mein wapas aata hai.
+    const questions = cleanQuickQuestions(quickQuestions);
+    const message = { text: bodyText };
+    if (questions.length) {
+      message.quick_replies = questions.map((q) => ({
+        content_type: "text", title: q.slice(0, 20), payload: q,
+      }));
+    }
+    const send = async (msg) => {
+      let r = null;
+      for (const host of ["graph.facebook.com", "graph.instagram.com"]) {
+        r = await fetch(`https://${host}/v21.0/${account.external_id}/messages`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ recipient: { id: to }, message: msg }),
+        }).catch(() => null);
+        if (r?.ok) break;
+      }
+      return r;
+    };
+    res = await send(message);
+    // options ki wajah se jawab ruke nahi: fail ho to bina options bhejo
+    if (!res?.ok && questions.length) res = await send({ text: bodyText });
   }
   return !!res?.ok;
 }
@@ -582,12 +623,16 @@ async function handleChannelMessage(env, db, channel, externalId, senderId, even
     if ((recent?.n || 0) >= 3) return;
     await logAsk(db, business.id, visitor, "channel_nontext");
     await sendChannelReply(env, account, senderId,
-      withOwnerLine(business, "Please send your question as a text message, and I will answer right away."));
+      withOwnerLine(business, "Please send your question as a text message, and I will answer right away."),
+      quickQuestionsOf(business));
     return;
   }
   const result = await answerForBusiness(env, db, business, text.slice(0, 1000), { visitorKey });
   const answer = result.body?.answer || result.body?.error;
-  if (answer) await sendChannelReply(env, account, senderId, answer);
+  if (answer && !(await sendChannelReply(env, account, senderId, answer, quickQuestionsOf(business)))) {
+    const visitor = await sha256Hex(business.id + ":" + visitorKey);
+    await logAsk(db, business.id, visitor, "send_failed");
+  }
 }
 async function processMetaWebhook(env, db, payload) {
   for (const entry of payload?.entry || []) {
@@ -606,8 +651,11 @@ async function processMetaWebhook(env, db, payload) {
     for (const event of entry?.messaging || []) {
       const msg = event?.message;
       if (!msg?.mid || msg.is_echo || !event?.sender?.id || !event?.recipient?.id) continue;
+      // ready sawal tap ho to poora sawal payload mein aata hai
+      // (text mein sirf button par dikha chhota hissa hota hai)
       await handleChannelMessage(env, db, "instagram", String(event.recipient.id),
-        String(event.sender.id), String(msg.mid), String(msg.text || ""));
+        String(event.sender.id), String(msg.mid),
+        String(msg.quick_reply?.payload || msg.text || ""));
     }
   }
 }
@@ -878,8 +926,14 @@ export async function onRequest(context) {
       const phone = typeof b.contactPhone === "string"
         ? b.contactPhone.replace(/[^\d+\s-]/g, "").trim().slice(0, 20)
         : (business.contact_phone || "");
-      await db.prepare("UPDATE businesses SET name = ?, channels = ?, contact_phone = ? WHERE id = ?")
-        .bind(name, JSON.stringify(channels), phone, business.id).run();
+      if (b.quickQuestions !== undefined && !Array.isArray(b.quickQuestions)) {
+        return json({ error: "Ready questions must be a list." }, 400);
+      }
+      const quickQuestions = b.quickQuestions === undefined
+        ? quickQuestionsOf(business)
+        : cleanQuickQuestions(b.quickQuestions);
+      await db.prepare("UPDATE businesses SET name = ?, channels = ?, contact_phone = ?, quick_questions = ? WHERE id = ?")
+        .bind(name, JSON.stringify(channels), phone, JSON.stringify(quickQuestions), business.id).run();
       return json({ ok: true, business: publicBusiness(await businessOf(db, user.id)) });
     }
     if (path === "/api/business/channels" && method === "GET") {

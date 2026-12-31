@@ -399,6 +399,18 @@
           <button class="btn" id="save-phone" type="button">Save number</button>
         </div>
         <p class="ok" id="phone-ok"></p>
+        <label>Ready questions for Instagram</label>
+        <p class="sub" style="margin-top:0;font-size:.96rem">After every Instagram answer, these questions show again as buttons. The customer taps one and gets the answer. Keep up to 4 — leave a box empty to show fewer.</p>
+        <div style="display:grid;gap:.7rem;margin-top:.9rem">
+          <input id="qq-1" type="text" maxlength="80" placeholder="e.g. Price kitna hai?" autocomplete="off" />
+          <input id="qq-2" type="text" maxlength="80" placeholder="e.g. Free trial kitne din ka hai?" autocomplete="off" />
+          <input id="qq-3" type="text" maxlength="80" placeholder="e.g. Timing kya hai?" autocomplete="off" />
+          <input id="qq-4" type="text" maxlength="80" placeholder="e.g. Kaise shuru karun?" autocomplete="off" />
+        </div>
+        <div class="row" style="margin-top:.9rem">
+          <button class="btn" id="save-qq" type="button">Save ready questions</button>
+        </div>
+        <p class="ok" id="qq-ok"></p>
       </div>
     </div>
 
@@ -537,6 +549,9 @@
     $("st-repeats").textContent = (prot.repeats || 0).toLocaleString("en-IN");
     $("st-offtopic").textContent = (prot.offTopic || 0).toLocaleString("en-IN");
     $("contact-phone").value = b.contactPhone || "";
+    [1, 2, 3, 4].forEach(function (n) {
+      $("qq-" + n).value = (b.quickQuestions || [])[n - 1] || "";
+    });
     $("ch-website").checked = !!b.channels.website;
     $("ch-whatsapp").checked = !!b.channels.whatsapp;
     $("ch-instagram").checked = !!b.channels.instagram;
@@ -648,6 +663,18 @@
           : "Number removed.";
       })
       .catch(function (e) { $("phone-ok").textContent = e.message; });
+  });
+  $("save-qq").addEventListener("click", function () {
+    var questions = [1, 2, 3, 4].map(function (n) { return $("qq-" + n).value.trim(); })
+      .filter(function (q) { return q; });
+    api("/api/business", { method: "PATCH", body: JSON.stringify({ quickQuestions: questions }) })
+      .then(function (data) {
+        me.business = data.business;
+        $("qq-ok").textContent = data.business.quickQuestions.length
+          ? "Saved. These questions will show under every Instagram answer."
+          : "Saved. No ready questions will show now.";
+      })
+      .catch(function (e) { $("qq-ok").textContent = e.message; });
   });
   $("copy-code").addEventListener("click", function () {
     var text = $("snippet").textContent;

@@ -144,7 +144,7 @@ check("duplicate ignored", sent.length === 0 && r.data.business.questionsLeft ==
 // Instagram DM -> jawab
 sent.length = 0;
 await webhook(igPayload("mid.1", "555444333", "chai ka price?"));
-check("instagram reply sent", sent.length === 1 && sent[0].url.includes("graph.instagram.com")
+check("instagram reply sent", sent.length === 1 && sent[0].url.includes("graph.facebook.com")
   && sent[0].body.recipient.id === "555444333"
   && sent[0].body.message.text.includes("20 rupees"), JSON.stringify(sent));
 
@@ -152,6 +152,38 @@ check("instagram reply sent", sent.length === 1 && sent[0].url.includes("graph.i
 sent.length = 0;
 await webhook(igPayload("mid.echo", "999888777666555", "masala chai costs 20 rupees.", true));
 check("echo ignored", sent.length === 0);
+
+// ready sawal: dashboard se set, har Instagram jawab ke neeche options
+r = await call("/api/business", "PATCH", { quickQuestions: [
+  "Price kitna hai?", "Free trial kitne din ka hai?",
+  "Website kitni der mein banti hai?", "Kaise shuru karun?", "Paanchva sawal nahi aayega",
+] }, cookieA);
+check("quick questions saved, max 4", r.status === 200
+  && r.data.business.quickQuestions.length === 4
+  && r.data.business.quickQuestions[0] === "Price kitna hai?", JSON.stringify(r.data));
+r = await call("/api/business", "PATCH", { quickQuestions: "Price kitna hai?" }, cookieA);
+check("quick questions non-list rejected", r.status === 400);
+sent.length = 0;
+await webhook(igPayload("mid.qq1", "555444333", "chai ka price?"));
+const qr = sent[0]?.body.message.quick_replies || [];
+check("instagram answer has 4 quick replies", sent.length === 1 && qr.length === 4
+  && qr[0].content_type === "text" && qr[0].title === "Price kitna hai?"
+  && qr[1].title.length <= 20 && qr[1].payload === "Free trial kitne din ka hai?",
+  JSON.stringify(sent));
+// option tap: payload wala poora sawal chatbot tak jaye, jawab ke neeche phir options
+sent.length = 0;
+await webhook({ object: "instagram", entry: [{ messaging: [{
+  sender: { id: "555444333" }, recipient: { id: "999888777666555" },
+  message: { mid: "mid.qq2", text: "Price kitna hai?",
+    quick_reply: { payload: "masala chai price kya hai?" } },
+}] }] });
+check("quick reply tap answered with options again", sent.length === 1
+  && sent[0].body.message.text.includes("20 rupees")
+  && (sent[0].body.message.quick_replies || []).length === 4, JSON.stringify(sent));
+// dusre business ke options alag: B ke paas khaali
+r = await call("/api/auth/me", "GET", null, cookieB);
+check("quick questions isolated per business",
+  (r.data.business.quickQuestions || []).length === 0, JSON.stringify(r.data.business));
 
 // faltu sawal: packet nahi, 3rd par owner number
 r = await call("/api/auth/me", "GET", null, cookieA);
