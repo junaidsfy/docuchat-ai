@@ -166,11 +166,9 @@ nav.main a:hover{color:var(--ink)}
 .band{padding:3.6rem 0;background:#fff;border-block:1px solid var(--line);overflow:hidden}
 .band h2{font-size:clamp(1.5rem,3vw,2.1rem)}
 .band p{color:var(--muted);margin:.8rem auto 0;max-width:38rem;line-height:1.55}
-.marquee{display:flex;gap:.8rem;width:max-content;margin-top:2rem;animation:scroll-x 34s linear infinite}
-.marquee:hover{animation-play-state:paused}
+.marquee{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;max-width:900px;margin:2rem auto 0;padding-inline:max(5vw,20px)}
 .chip{white-space:nowrap;padding:.75rem 1.5rem;border-radius:999px;border:1px solid var(--line);
   background:var(--cream);font-weight:700;font-size:1.02rem}
-@keyframes scroll-x{to{transform:translateX(-50%)}}
 
 /* ---------- Dark stats ---------- */
 .dark{background:linear-gradient(160deg,var(--royal),var(--deep) 70%);color:#fff}
@@ -573,9 +571,150 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   .mobile-sticky-cta .btn{width:100%;min-height:48px}
   .mobile-sticky-cta.hide{transform:translateY(110%);opacity:0;pointer-events:none}
 }
+
+
+/* ---------- Mobile compact premium (chhota, saaf, samajh aaye) ---------- */
+@media (max-width:640px){
+  .wrap{padding-inline:16px}
+  section{padding:40px 0}
+  h1{font-size:34px;line-height:1.1}
+  h2{font-size:25px;line-height:1.16}
+  .lede{font-size:14.5px;line-height:1.55;margin-top:.8rem}
+  .eyebrow{font-size:10.5px;padding:.34rem .75rem;margin-bottom:.8rem}
+  .btn{min-height:48px;font-size:15px;padding:.7rem 1.1rem;border-radius:12px}
+
+  .hero{padding-top:1.9rem;padding-bottom:2.2rem}
+  .hero .lede{max-width:19.5rem}
+  .hero-cta{gap:10px;margin-top:1.35rem}
+  .trust{margin-top:1rem;font-size:12.5px;gap:.45rem .7rem}
+  .demo-panel{margin-top:1.6rem;border-radius:20px}
+  .mobile-prompt{padding:.85rem .9rem .15rem}
+  .prompt-bar{min-height:50px;font-size:13.5px;border-radius:14px}
+  .prompt-bar b{width:38px;height:38px}
+  .demo-list{gap:.45rem;padding:.7rem .9rem .85rem}
+  .demo-row{padding:.6rem .25rem;border-radius:12px;gap:.35rem}
+  .demo-row .ic{width:32px;height:32px;border-radius:10px;font-size:1rem}
+  .demo-row strong{font-size:11px}
+  .demo-chat-head{padding:.75rem 1rem}
+  .demo-chat-head strong{font-size:.95rem}
+  .demo-msgs{padding:.95rem;gap:.65rem}
+  .msg{font-size:14px;padding:.65rem .9rem;border-radius:16px;line-height:1.45}
+  .demo-note{padding:.7rem 1rem;font-size:12.5px}
+
+  .band{padding:2.2rem 0}
+  .band h2{font-size:23px}
+  .band p{font-size:14px}
+  .band-badges{gap:.55rem;margin-top:1.15rem}
+  .band-badges span{padding:.65rem .5rem;font-size:12.5px;border-radius:13px}
+  .marquee{margin-top:1.15rem;gap:.45rem;padding-inline:16px}
+  .chip{padding:.5rem .95rem;font-size:.88rem}
+
+  .stats{gap:.65rem;margin-top:1.7rem}
+  .stat{padding:.95rem .85rem;border-radius:16px}
+  .stat b{font-size:30px}
+  .stat span{font-size:12.5px}
+  .stats-caption{margin-top:1.2rem;font-size:13px}
+
+  .split{gap:1.3rem;margin-top:1.7rem}
+  .acc-btn{padding:.85rem .7rem;font-size:15.5px}
+  .acc-btn::before{width:34px;height:34px;border-radius:10px}
+  .acc-body{padding:0 .9rem .95rem 3.6rem;font-size:14px;line-height:1.55}
+  .visual{padding:1rem;border-radius:18px}
+  .mock-row{padding:.7rem .8rem;font-size:13.5px;border-radius:13px;margin-bottom:.6rem}
+  .big-num{font-size:2.2rem}
+  .code-line{font-size:.82rem;padding:.8rem .95rem}
+  .how-cta .btn{width:auto;min-width:0;padding-inline:1.4rem}
+
+  .suite{gap:12px;margin-top:1.7rem}
+  .suite-card{border-radius:18px}
+  .suite-mock{padding:1rem}
+  .suite-body{padding:1.1rem}
+  .suite-body h3{font-size:18px}
+  .suite-body p{font-size:14px;line-height:1.55}
+  .phone-mini{width:min(176px,100%);padding:.75rem;border-radius:24px}
+
+  .video-shell{margin-top:1.5rem;border-radius:14px}
+  .video-chips{gap:.5rem;margin-top:1rem}
+  .video-chips span{padding:.55rem .4rem;font-size:12px}
+  #video .btn{width:auto;min-width:0;padding-inline:1.4rem}
+
+  .journey{gap:1.4rem;margin-top:1.7rem}
+  #steps{gap:1.7rem}
+  .step .num{width:27px;height:27px;font-size:13px;margin-right:.5rem}
+  .step h3{font-size:19px}
+  .step p{margin-top:.55rem;font-size:14.5px;line-height:1.55}
+  .step-cta{width:auto;min-width:0;margin-top:.85rem;padding-inline:1.25rem}
+  .phone{min-height:0;padding:.95rem;border-radius:18px}
+  .phone-head{padding:.85rem 1rem;border-radius:14px}
+  .phone-body{padding:.85rem 0 0;gap:.6rem}
+
+  .form-card{margin-top:1.4rem;padding:1.1rem;border-radius:16px}
+  .form-card h3{font-size:1.15rem}
+  .form-card p{font-size:14px;margin-bottom:1rem}
+  .form-card input{min-height:46px;margin-bottom:.8rem}
+  .phone-field{margin-bottom:.8rem}
+  .phone-code{min-height:46px;width:58px}
+  .checks{margin-top:1.3rem;gap:.65rem;font-size:14px}
+
+  .tabs{gap:.45rem;margin-top:1.5rem}
+  .tab-btn{min-height:38px;font-size:12px;padding:.45rem .3rem}
+  .tab-panel{gap:1.1rem;margin-top:1.1rem;padding:1.1rem;border-radius:18px}
+  .tab-panel h3{font-size:19px}
+  .tab-panel p{font-size:14.5px;line-height:1.6}
+  .tab-panel .btn{width:auto;min-width:0;padding-inline:1.3rem}
+
+  .proof{gap:.8rem;margin:1.7rem -16px 0;padding:.2rem 16px .8rem}
+  .proof-card{flex-basis:84%;padding:1.25rem;border-radius:18px}
+  .proof-card .big{font-size:1.6rem;margin-bottom:.55rem}
+  .proof-card h3{font-size:1.1rem}
+  .proof-card p{font-size:14px;line-height:1.6}
+
+  .price-grid{gap:.85rem;margin-top:1.7rem}
+  .price-card{padding:1.25rem;border-radius:18px}
+  .price-card h3{font-size:1rem}
+  .price{font-size:2.1rem;margin:.8rem 0 .15rem}
+  .price-card ul{gap:.55rem;margin:1.05rem 0 1.4rem;font-size:14.5px}
+  .price-note{margin-top:1.4rem;font-size:14px}
+
+  .faq{margin-top:1.5rem;padding:.25rem .95rem;border-radius:14px}
+  .faq summary{padding:.9rem 0;font-size:14.5px}
+  .faq details p{font-size:14px;padding-bottom:1rem}
+
+  .final-cta{margin-top:1.5rem}
+  .final-cta .btn{font-size:14px}
+  footer{padding:2.4rem 0 7rem}
+  .footer-grid{gap:1.6rem 1.2rem}
+  footer p{font-size:14px}
+}
+
+/* ---------- Light animation: hero load, scroll reveal, chat messages ---------- */
+@media (prefers-reduced-motion:no-preference){
+  .hero .eyebrow,.hero h1,.hero .lede,.hero-cta,.trust{animation:fade-up .65s ease both}
+  .hero h1{animation-delay:.08s}
+  .hero .lede{animation-delay:.16s}
+  .hero-cta{animation-delay:.24s}
+  .trust{animation-delay:.32s}
+  @keyframes fade-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .demo-msgs .msg,.phone-body .msg{animation:msg-in .38s ease both}
+  .demo-msgs .msg:nth-child(2),.phone-body .msg:nth-child(2){animation-delay:.14s}
+  .demo-msgs .msg:nth-child(3),.phone-body .msg:nth-child(3){animation-delay:.28s}
+  .demo-msgs .msg:nth-child(4),.phone-body .msg:nth-child(4){animation-delay:.42s}
+  @keyframes msg-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .js-reveal .reveal{opacity:0;transform:translateY(16px);
+    transition:opacity .6s ease,transform .6s ease}
+  .js-reveal .reveal.in{opacity:1;transform:none}
+}
+.btn{transition:background .2s,transform .2s,box-shadow .2s}
+.btn:hover{box-shadow:0 12px 26px rgba(42,33,144,.25)}
+.btn:active{transform:translateY(0) scale(.98)}
+.suite-card,.proof-card,.price-card{transition:transform .25s ease,box-shadow .25s ease}
+@media (hover:hover){
+  .suite-card:hover,.proof-card:hover{transform:translateY(-3px);box-shadow:0 24px 52px rgba(16,12,66,.14)}
+  .price-card:hover{transform:translateY(-3px);box-shadow:0 24px 52px rgba(16,12,66,.14)}
+  .price-card.featured:hover{transform:translateY(-13px)}
+}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .marquee{animation:none;flex-wrap:wrap;width:auto;justify-content:center}
   .hero-folders img,.hero-folders .sheet{animation:none}
   .btn{transition:none}
 }
@@ -694,7 +833,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
       <span>✓ No fake reviews, ever</span>
     </div>
   </div>
-  <div class="marquee" aria-hidden="true" id="marquee"></div>
+  <div class="marquee" id="marquee"></div>
 </div>
 
 <!-- ================= DARK STATS ================= -->
@@ -1034,7 +1173,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
         <a class="btn btn-outline" href="/app.html">Start free trial</a>
       </article>
       <article class="price-card featured">
-        <h3>Growth ⭐ Most popular</h3>
+        <h3>Growth ⭐ Best value</h3>
         <p class="price">₹2,499<small> /month</small></p>
         <ul>
           <li>3,000 questions every month</li>
@@ -1192,12 +1331,12 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
     if (e.target.tagName === "A") { nav.classList.remove("open"); menuBtn.setAttribute("aria-expanded", "false"); }
   });
 
-  /* Industries marquee (honest list, no fake logos) */
+  /* Industries chips — static, no moving marquee (honest list, no fake logos) */
   var industries = ["🏥 Clinics", "🦷 Dentists", "💇 Salons", "💊 Pharmacies", "🛍️ Shops",
     "🎓 Coaching", "🏋️ Gyms", "🍽️ Restaurants", "🔧 Repair services", "🏠 Real estate",
     "💍 Jewellers", "🚗 Car services"];
   var marquee = document.getElementById("marquee");
-  var chips = industries.concat(industries).map(function (s) {
+  var chips = industries.map(function (s) {
     return '<span class="chip">' + s + "</span>";
   }).join("");
   marquee.innerHTML = chips;
@@ -1252,31 +1391,23 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
     else { dot.className = "dot off"; statusText.textContent = "Sample demo"; }
   }).catch(function () { dot.className = "dot off"; statusText.textContent = "Sample demo"; });
 
-  /* Accordion + visual, gentle auto-rotate until the visitor interacts */
+  /* Accordion + visual — changes only when the visitor taps */
   var accItems = Array.prototype.slice.call(document.querySelectorAll(".acc-item"));
-  var accIndex = 0, accTimer = null;
   function openAcc(i) {
-    accIndex = i;
     accItems.forEach(function (item, j) {
       item.classList.toggle("open", j === i);
       document.getElementById(item.getAttribute("data-visual")).hidden = j !== i;
     });
   }
   accItems.forEach(function (item, i) {
-    item.querySelector(".acc-btn").addEventListener("click", function () {
-      openAcc(i);
-      if (accTimer) { clearInterval(accTimer); accTimer = null; }
-    });
+    item.querySelector(".acc-btn").addEventListener("click", function () { openAcc(i); });
   });
-  if (!reduced) {
-    accTimer = setInterval(function () { openAcc((accIndex + 1) % accItems.length); }, 5200);
-  }
 
   /* Journey steps + sticky phone */
   var phoneData = [
     ["Welcome to DocuChat AI", "Your free trial is ready",
       [["a", "Namaste! Your 7-day free trial has started."],
-       ["a", "50 free questions are in your packet."],
+       ["a", "200 free questions are in your packet."],
        ["q", "Ab kya karna hai?"],
        ["a", "Bas apna data daal do. Main taiyaar ho jaunga."]]],
     ["Add your data", "PDF · Excel · Word · Text",
@@ -1325,7 +1456,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
     steps.forEach(function (s) { io.observe(s); });
   }
 
-  /* Feature tabs, auto-rotate until interaction */
+  /* Feature tabs — changes only when the visitor taps */
   var tabs = [
     ["Your data, your answers", "Upload PDF, Excel, Word or text. The AI reads your files and answers only from them — prices, timings, services, offers. Update a file and answers update with it.",
       '<div class="mock-row">📄<span>price-list.pdf<small>Updated today</small></span><span class="ok">✓</span></div><div class="mock-row">📊<span>timings.xlsx<small>Opening hours</small></span><span class="ok">✓</span></div>'],
@@ -1347,28 +1478,40 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
       '<div class="mock-row">🧾<span>Forms · Broadcast · Catalogue<small>On the roadmap</small></span><span class="soon">Coming soon</span></div>']
   ];
   var tabsEl = document.getElementById("tabs");
-  var tabIndex = 0, tabTimer = null;
+
   tabsEl.innerHTML = tabs.map(function (t, i) {
     return '<button class="tab-btn" role="tab" data-tab="' + i + '">' +
       t[0].replace(/ — (coming soon|live)$/, "") + "</button>";
   }).join("");
   var tabBtns = Array.prototype.slice.call(tabsEl.querySelectorAll(".tab-btn"));
   function showTab(i) {
-    tabIndex = i;
     document.getElementById("tab-title").textContent = tabs[i][0];
     document.getElementById("tab-text").textContent = tabs[i][1];
     document.getElementById("tab-visual").innerHTML = tabs[i][2];
     tabBtns.forEach(function (b, j) { b.classList.toggle("active", j === i); });
   }
   tabBtns.forEach(function (b, i) {
-    b.addEventListener("click", function () {
-      showTab(i);
-      if (tabTimer) { clearInterval(tabTimer); tabTimer = null; }
-    });
+    b.addEventListener("click", function () { showTab(i); });
   });
   showTab(0);
-  if (!reduced) {
-    tabTimer = setInterval(function () { showTab((tabIndex + 1) % tabs.length); }, 4600);
+
+  /* Scroll reveal — sections ease in once, lightly */
+  if ("IntersectionObserver" in window && !reduced) {
+    document.documentElement.classList.add("js-reveal");
+    var revealEls = document.querySelectorAll(
+      ".band .wrap, .dark .wrap, #how .center, .split, #features .center, .suite-card," +
+      " #video .wrap, .journey, .signup-card, .tabs, .tab-panel, .proof-card," +
+      " #pricing .center, .price-card, .price-note, #faq .center, .faq, .final .wrap");
+    var revealIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("in"); revealIO.unobserve(en.target); }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    revealEls.forEach(function (el, i) {
+      el.classList.add("reveal");
+      el.style.transitionDelay = ((i % 3) * 70) + "ms";
+      revealIO.observe(el);
+    });
   }
 
   /* Mobile sticky CTA hides near the final CTA and footer */
