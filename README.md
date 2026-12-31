@@ -106,3 +106,18 @@ URL `https://<domain>/api/webhooks/razorpay`, events `payment.captured`,
 `RAZORPAY_WEBHOOK_SECRET` mein rakho.
 
 Tests: `node test/auth-email.test.mjs` (35 checks).
+
+## Security precautions 38-50 (2026-12-31)
+
+Login par email khabar (ghante mein ek), password reset par purane
+session band, disposable email par signup band, gmail alias se dobara
+trial band, chatbot prompt mein sirf apni dukaan ka data + leak rok,
+demo par bhi global bheed cap, Razorpay refund/chargeback webhook par
+packet/plan wapas ghate (`refund.created`, `refund.processed`,
+`payment.dispute.created` events bhi webhook mein jodo), apna data
+export (`/api/business/export`, dashboard mein "Download my data"),
+audit log (`/api/business/audit` apna, `/api/master/audit` sirf
+`MASTER_EMAILS` list wale owner — list khaali ho to sab band), email
+link hamesha apne domain ke (`PUBLIC_ORIGIN` env se badal sakte ho),
+7 din idle session band, error hamesha generic.
+Tests: `node test/security-38-50.test.mjs` (41 checks).

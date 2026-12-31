@@ -166,9 +166,10 @@ const cookieA2 = r.cookie;
 sqlite.exec("UPDATE businesses SET questions_used = 950, alerts_sent = NULL WHERE name = 'Asha Chai'");
 r = await call("/api/business/ask", "POST", { question: "Masala chai price?" }, cookieA2);
 check("low flag in answer", r.data.lowQuestions === true && r.data.questionsLeft === 49, JSON.stringify(r.data));
-check("low email sent once", (globalThis.__emails || []).length === 1 && globalThis.__emails[0].to[0] === "asha@example.com" && globalThis.__emails[0].subject.includes("49"), JSON.stringify(globalThis.__emails));
+const lowEmails = () => (globalThis.__emails || []).filter((e) => e.subject.includes("questions left"));
+check("low email sent once", lowEmails().length === 1 && lowEmails()[0].to[0] === "asha@example.com" && lowEmails()[0].subject.includes("49"), JSON.stringify(globalThis.__emails));
 r = await call("/api/business/ask", "POST", { question: "Masala chai price?" }, cookieA2);
-check("no repeat low email", (globalThis.__emails || []).length === 1);
+check("no repeat low email", lowEmails().length === 1);
 
 // top-up order + verify adds 500 to packet, clears alert
 r = await call("/api/billing/order", "POST", { plan: "topup500" }, cookieA2);

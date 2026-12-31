@@ -356,6 +356,7 @@
         <p class="err" id="data-err"></p>
         <p class="ok" id="data-ok"></p>
         <button class="btn" id="paste-add" type="button">Add this data</button>
+        <button class="btn ghost" id="export-data" type="button">Download my data</button>
         <div id="doc-list" style="margin-top:1.2rem"></div>
       </div>
     </div>
@@ -917,6 +918,17 @@
     }).catch(function (e) { $("data-err").textContent = e.message; });
     return true;
   }
+  $("export-data").addEventListener("click", function () {
+    api("/api/business/export").then(function (data) {
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "docuchat-export.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+      $("data-ok").textContent = "Your data file is downloading.";
+    }).catch(function (e) { $("data-err").textContent = e.message; });
+  });
   $("paste-add").addEventListener("click", function () {
     var text = $("paste-text").value.trim();
     if (!text) { $("data-err").textContent = "Please paste some text first."; return; }
