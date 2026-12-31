@@ -138,5 +138,11 @@ check("ai-test: groq/openrouter ok, gemini no-key",
   r.data.providers?.groq === "ok" && r.data.providers?.openrouter === "ok" && r.data.providers?.gemini === "no-key",
   JSON.stringify(r.data));
 
+behaviour.groq = 401;
+r = await call("/api/business/ai-test", "POST", {}, cookie);
+check("ai-test fail par error code dikhe, key nahi",
+  r.data.providers?.groq === "fail:groq-http-401" && !JSON.stringify(r.data).includes("test-"),
+  JSON.stringify(r.data));
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

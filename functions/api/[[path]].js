@@ -1332,8 +1332,10 @@ export async function onRequest(context) {
         try {
           await provider.ask(env, "What does OK mean here?", "OK means the AI is working.");
           result[provider.name] = "ok";
-        } catch {
-          result[provider.name] = "fail";
+        } catch (err) {
+          // sirf error code dikhao (jaise groq-http-401), key kabhi nahi
+          const code = String(err?.message || "error").replace(/[^a-z0-9-]/gi, "").slice(0, 40);
+          result[provider.name] = "fail:" + (code || "error");
         }
       }
       return json({ providers: result });
