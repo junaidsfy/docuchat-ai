@@ -35,5 +35,7 @@ ok("animation sirf halki zoom+fade, folder sthir", index.includes("@keyframes fa
 ok("script code dabba aur tab gol dabbe gayab", index.includes(".code-line{background:transparent") && index.includes(".tab-btn{background:transparent;border:none;border-bottom:2px solid transparent;border-radius:0}") && index.includes(".tab-panel{background:transparent;border:none;box-shadow:none;padding:0}"));
 ok("suite/visual/phone andar wala dabba gayab", index.includes(".suite-mock{background:transparent;border-bottom:none}") && index.includes(".visual{background:transparent;border:none;box-shadow:none;padding:0") && index.includes(".phone{background:transparent;border:none;box-shadow:none"));
 ok("neeche chipka CTA content nahi dhakta", index.includes(".mobile-sticky-cta{display:none!important}"));
+ok("PDF highlighted eyebrow labels gayab", !index.includes('class="eyebrow"'));
+ok("PDF highlighted hero tick row + subtext + caption gayab", !index.includes('class="trust"') && !index.includes("Price kitna hai? Timing kya hai?") && !index.includes("See how it works"));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
