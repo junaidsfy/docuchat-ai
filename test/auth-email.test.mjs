@@ -72,12 +72,12 @@ let r = await call("/api/auth/signup", "POST",
 check("signup ok, emailVerified false", r.status === 200 && r.data.user.emailVerified === false, JSON.stringify(r.data));
 check("verification email bheja", r.data.verificationEmailSent === true && sentEmails.length === 1);
 const cookieA = r.cookie, keyA = r.data.business.publicKey;
-check("trial abhi bhi 50", r.data.business.questionsLimit === 50);
+check("trial ab 200", r.data.business.questionsLimit === 200);
 await call("/api/business/documents", "PUT",
   { docs: [{ id: "d1", name: "Menu", chunks: [{ text: "Masala chai costs 20 rupees." }] }] }, { cookie: cookieA });
 r = await call("/api/widget/ask", "POST", { key: keyA, question: "Masala chai price?" });
 check("bina verify trial jawab band, packet nahi kata",
-  r.data.emailVerificationRequired === true && r.data.questionsLeft === 50, JSON.stringify(r.data));
+  r.data.emailVerificationRequired === true && r.data.questionsLeft === 200, JSON.stringify(r.data));
 
 // galat token fail, sahi token pass, dobara use fail
 const verifyToken = linkToken(sentEmails[0], "verify");
@@ -90,7 +90,7 @@ r = await call("/api/auth/verify-email", "POST", { token: verifyToken });
 check("verify link dobara nahi chala", r.status === 400);
 r = await call("/api/widget/ask", "POST", { key: keyA, question: "Masala chai price?" });
 check("verify ke baad jawab mila, packet kata",
-  String(r.data.answer).includes("20 rupees") && r.data.questionsLeft === 49, JSON.stringify(r.data));
+  String(r.data.answer).includes("20 rupees") && r.data.questionsLeft === 199, JSON.stringify(r.data));
 
 // token database mein hash hai, seedha nahi
 const tokRows = sqlite.prepare("SELECT token_hash FROM auth_tokens").all();

@@ -64,17 +64,17 @@ check("owner phone saved", r.data.business.contactPhone === "+91 98765 43210", J
 // repeat sawal: pehla AI se, dusra cache se, packet ek hi katega
 r = await ask(key, "Masala chai price?", "1.1.1.1");
 check("first answer from AI", r.data.answer?.includes("20 rupees") && !r.data.cached, JSON.stringify(r.data));
-check("packet 49 left", r.data.questionsLeft === 49, JSON.stringify(r.data));
+check("packet 199 left", r.data.questionsLeft === 199, JSON.stringify(r.data));
 const callsBefore = geminiCalls;
 r = await ask(key, "price of masala chai", "2.2.2.2");
 check("repeat from cache", r.data.cached === true && r.data.answer?.includes("20 rupees"), JSON.stringify(r.data));
-check("repeat packet nahi kata", r.data.questionsLeft === 49, JSON.stringify(r.data));
+check("repeat packet nahi kata", r.data.questionsLeft === 199, JSON.stringify(r.data));
 check("repeat par AI nahi chala", geminiCalls === callsBefore);
 
 // data badla to cache saaf — purana jawab nahi jayega
 await call("/api/business/documents", "PUT", { docs: [{ id: "d1", name: "Menu", addedAt: "2026-12-31", chunks: [{ text: "Masala chai costs 20 rupees. Open 7 AM to 10 PM.", page: null }] }] }, cookie);
 r = await ask(key, "Masala chai price?", "2.2.2.2");
-check("data update ke baad cache saaf", !r.data.cached && r.data.questionsLeft === 48, JSON.stringify(r.data));
+check("data update ke baad cache saaf", !r.data.cached && r.data.questionsLeft === 198, JSON.stringify(r.data));
 
 // faltu sawal: AI nahi chalega, packet nahi katega, 3rd par owner number
 const calls2 = geminiCalls;
@@ -84,7 +84,7 @@ r = await ask(key, "Tell me a joke about elephants", "3.3.3.3");
 check("faltu 2: mana, number nahi", r.data.offTopic === true && !r.data.contactPhone, JSON.stringify(r.data));
 r = await ask(key, "What is the capital of France?", "3.3.3.3");
 check("faltu 3: owner number dikha", r.data.contactPhone === "+91 98765 43210" && r.data.answer.includes("owner"), JSON.stringify(r.data));
-check("faltu par packet nahi kata", r.data.questionsLeft === 48, JSON.stringify(r.data));
+check("faltu par packet nahi kata", r.data.questionsLeft === 198, JSON.stringify(r.data));
 check("faltu par AI nahi chala", geminiCalls === calls2);
 
 // rate limit: ek visitor minute mein 10, 11th rukega

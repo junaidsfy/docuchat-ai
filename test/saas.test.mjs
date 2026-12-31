@@ -85,7 +85,7 @@ check("config google off until keys", r.data.googleLogin === false);
 
 // signup business A (chai shop)
 r = await call("/api/auth/signup", "POST", { name: "Asha", email: "asha@example.com", password: "password123", businessName: "Asha Chai" });
-check("signup A", r.status === 200 && r.data.business.plan === "trial" && r.data.business.questionsLimit === 50, JSON.stringify(r.data));
+check("signup A", r.status === 200 && r.data.business.plan === "trial" && r.data.business.questionsLimit === 200, JSON.stringify(r.data));
 check("first-5 setup free", r.data.business.setupPaid === true);
 const cookieA = r.cookie, keyA = r.data.business.publicKey;
 check("session cookie set", cookieA.startsWith("dc_session="));
@@ -103,7 +103,7 @@ r = await call("/api/business/documents", "PUT", { docs: [{ id: "d1", name: "Men
 check("A saves data", r.data.ok === true, JSON.stringify(r.data));
 r = await call("/api/business/ask", "POST", { question: "Masala chai price?" }, cookieA);
 check("A ask answer", r.data.answer?.includes("20 rupees"), JSON.stringify(r.data));
-check("packet counted 49 left", r.data.questionsLeft === 49, JSON.stringify(r.data));
+check("packet counted 199 left", r.data.questionsLeft === 199, JSON.stringify(r.data));
 
 // signup business B (salon) — data isolation
 r = await call("/api/auth/signup", "POST", { name: "Bikram", email: "bikram@example.com", password: "password123", businessName: "Bikram Salon" });
@@ -117,7 +117,7 @@ check("A data untouched by B", r.data.docs.length === 1 && r.data.docs[0].name =
 // widget ask with public key (no login), counts against A
 r = await call("/api/widget/ask", "POST", { key: keyA, question: "chai kitne ki hai?" });
 check("widget answer", r.data.answer?.includes("20 rupees"), JSON.stringify(r.data));
-check("widget counted 48 left", r.data.questionsLeft === 48);
+check("widget counted 198 left", r.data.questionsLeft === 198);
 r = await call("/api/widget/info?key=" + keyB);
 check("widget info name", r.data.name === "Bikram Salon" && r.data.websiteEnabled === true);
 r = await call("/api/widget/ask", "POST", { key: "dc_wrong", question: "hi" });

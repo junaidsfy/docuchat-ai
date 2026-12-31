@@ -90,7 +90,7 @@ r = await call("/api/auth/signup", "POST", {
   businessName: "<img src=x onerror=alert(1)> Chai", role: "admin", plan: "pro",
   questionsLimit: 999999, questions_limit: 999999, setupPaid: true,
 });
-check("signup mass-assignment ignore (trial 50)", r.status === 200 && r.data.business.plan === "trial" && r.data.business.questionsLimit === 50, JSON.stringify(r.data));
+check("signup mass-assignment ignore (trial 200)", r.status === 200 && r.data.business.plan === "trial" && r.data.business.questionsLimit === 200, JSON.stringify(r.data));
 check("session cookie HttpOnly+Secure+SameSite", /HttpOnly/.test(r.setCookie) && /Secure/.test(r.setCookie) && /SameSite=Lax/.test(r.setCookie), r.setCookie);
 const cookieA = r.cookie, keyA = r.data.business.publicKey;
 const rowA = sqlite.prepare("SELECT password_hash FROM users WHERE email='asha@example.com'").get();

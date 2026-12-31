@@ -20,7 +20,7 @@ const TOPUPS = {
   topup500: { name: "Extra 500 questions", amountPaise: 74900, questions: 500 },
   topup1000: { name: "Extra 1,000 questions", amountPaise: 149900, questions: 1000 },
 };
-const TRIAL_QUESTIONS = 50;
+const TRIAL_QUESTIONS = 200;
 const SESSION_DAYS = 30;
 const DUMMY_HASH = "100000:AAAAAAAAAAAAAAAAAAAAAA==:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 // Load protection: asal customer ko takleef nahi, spam/repeat/faltu rukta hai.

@@ -102,7 +102,7 @@ check("jawab mein key nahi leak", !JSON.stringify(r.data).includes("test-"));
 behaviour.openrouter = 503;
 r = await ask(key, "masala chai price delta?", "1.0.0.4");
 check("teeno fail -> saaf offline jawab", r.status === 200 && r.data.aiOffline === true && r.data.answer.includes("offline"), JSON.stringify(r.data));
-check("teeno fail par packet nahi kata", used() === 3 && r.data.questionsLeft === 47, JSON.stringify(r.data));
+check("teeno fail par packet nahi kata", used() === 3 && r.data.questionsLeft === 197, JSON.stringify(r.data));
 
 // 5) Teeno par limit (429): busy message, packet nahi katega
 behaviour.gemini = 429; behaviour.groq = 429; behaviour.openrouter = 429;
