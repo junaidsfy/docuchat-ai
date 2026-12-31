@@ -29,7 +29,7 @@ Built by Junaid Saifi.
 Businesses sign up at `/app.html`, add their data, and get a chatbot they can
 put on their website with one line (`public/widget.js`). Plans: Starter ₹1,499/month (1,000 questions), Growth ₹2,499
 (3,000), Pro ₹3,999 (8,000). One-time setup ₹999, free for the first 5
-businesses. Free trial: 50 questions. Clients never see any API key —
+businesses. Free trial: 50 questions, 7 days. Clients never see any API key —
 questions are counted against their packet in D1.
 
 Secrets needed on Cloudflare Pages (production + preview):
@@ -81,3 +81,28 @@ the dashboard shows a clear banner with a one-tap extra-packet button
 An email alert is built in and sends once per threshold via Resend when
 `RESEND_API_KEY` and `EMAIL_FROM` secrets are set; until then only the
 dashboard banner shows.
+
+## Email verification, password reset, payment webhook
+
+Signup par verification email jata hai (Resend, `RESEND_API_KEY` +
+`EMAIL_FROM` secrets); link 24 ghante, ek baar. Password reset link
+1 ghanta, ek baar, reset par purane session bekaar. Token database
+mein sirf hash mein rehte hain.
+
+Trial chatbot tabhi verified email maangta hai jab `EMAIL_FROM` apne
+verified domain ka ho. Test sender (`onboarding@resend.dev`) sirf
+account owner ko bhejta hai, isliye us haalat mein rok band rehti hai
+taaki customer band na ho — domain verify karke `EMAIL_FROM` badalte
+hi rok apne aap chalu ho jayegi. Google login wale verified maane
+jate hain; is feature se pehle ke account bhi.
+
+Razorpay webhook: `POST /api/webhooks/razorpay`, signature
+`RAZORPAY_WEBHOOK_SECRET` se check hoti hai (secret na ho to 503).
+`payment.captured` / `order.paid` par amount server record se milakar
+packet/plan ek hi baar credit hota hai — customer tab band kar de tab
+bhi. Dashboard setup: Razorpay Dashboard → Settings → Webhooks →
+URL `https://<domain>/api/webhooks/razorpay`, events `payment.captured`,
+`order.paid`, `payment.failed`; wahi secret preview secret
+`RAZORPAY_WEBHOOK_SECRET` mein rakho.
+
+Tests: `node test/auth-email.test.mjs` (35 checks).

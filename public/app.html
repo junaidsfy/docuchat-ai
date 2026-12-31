@@ -277,11 +277,17 @@
         </div>
         <label for="f-email">Email</label>
         <input id="f-email" type="email" autocomplete="email" required placeholder="you@example.com" />
-        <label for="f-password">Password</label>
-        <input id="f-password" type="password" autocomplete="current-password" required placeholder="At least 8 characters" />
+        <div id="password-fields">
+          <label for="f-password">Password</label>
+          <input id="f-password" type="password" autocomplete="current-password" placeholder="At least 8 characters" />
+        </div>
         <p class="err" id="auth-err"></p>
+        <p class="ok" id="auth-ok"></p>
         <button class="btn" id="auth-submit" type="submit" style="width:100%">Create my chatbot — free trial</button>
       </form>
+      <p class="sub" id="forgot-wrap" style="font-size:.94rem" hidden>
+        <a href="#" id="forgot-link">Forgot your password?</a>
+      </p>
       <div id="google-wrap" hidden>
         <p class="or-line">or</p>
         <a class="btn ghost" href="/api/auth/google" style="width:100%">Continue with Google</a>
@@ -297,6 +303,15 @@
       <p class="eyebrow">Your dashboard</p>
       <h1 id="dash-title">Dashboard</h1>
       <p class="sub" id="dash-sub"></p>
+    </div>
+
+    <div class="alert" id="verify-alert" hidden>
+      <h2>Verify your email</h2>
+      <p id="verify-text">We sent a verification link to your email. Open it to confirm your account — your free trial chatbot switches on for customers after that.</p>
+      <div class="row">
+        <button class="btn" id="verify-resend" type="button">Send the link again</button>
+      </div>
+      <p class="ok" id="verify-ok"></p>
     </div>
 
     <div class="alert" id="low-alert" hidden>
@@ -484,7 +499,7 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var config = null, me = null, docs = [], mode = "signup";
+  var config = null, me = null, docs = [], mode = "signup", resetToken = "";
 
   function api(path, opts) {
     opts = opts || {};
@@ -502,17 +517,51 @@
   function setMode(m) {
     mode = m;
     $("tab-signup").classList.toggle("on", m === "signup");
-    $("tab-login").classList.toggle("on", m === "login");
+    $("tab-login").classList.toggle("on", m === "login" || m === "forgot" || m === "reset");
     $("signup-fields").hidden = m !== "signup";
-    $("auth-submit").textContent = m === "signup" ? "Create my chatbot — free trial" : "Log in";
+    $("password-fields").hidden = m === "forgot";
+    $("f-password").required = m !== "forgot";
+    $("f-password").autocomplete = (m === "signup" || m === "reset") ? "new-password" : "current-password";
+    $("forgot-wrap").hidden = m !== "login";
+    $("auth-submit").textContent =
+      m === "signup" ? "Create my chatbot — free trial" :
+      m === "forgot" ? "Send password reset link" :
+      m === "reset" ? "Set new password" : "Log in";
     $("auth-err").textContent = "";
   }
   $("tab-signup").addEventListener("click", function () { setMode("signup"); });
   $("tab-login").addEventListener("click", function () { setMode("login"); });
+  $("forgot-link").addEventListener("click", function (ev) {
+    ev.preventDefault();
+    setMode("forgot");
+    $("auth-ok").textContent = "Enter your email and we will send a link to set a new password.";
+  });
   $("auth-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var btn = $("auth-submit");
     btn.disabled = true;
+    $("auth-ok").textContent = "";
+    if (mode === "forgot") {
+      api("/api/auth/forgot-password", { method: "POST",
+        body: JSON.stringify({ email: $("f-email").value.trim() }) })
+        .then(function (data) { $("auth-ok").textContent = data.message; setMode("login"); })
+        .catch(function (e) { $("auth-err").textContent = e.message; })
+        .finally(function () { btn.disabled = false; });
+      return;
+    }
+    if (mode === "reset") {
+      api("/api/auth/reset-password", { method: "POST",
+        body: JSON.stringify({ token: resetToken, password: $("f-password").value }) })
+        .then(function () {
+          resetToken = "";
+          history.replaceState(null, "", "/app.html");
+          setMode("login");
+          $("auth-ok").textContent = "Password changed. Please log in with your new password.";
+        })
+        .catch(function (e) { $("auth-err").textContent = e.message; })
+        .finally(function () { btn.disabled = false; });
+      return;
+    }
     var payload = { email: $("f-email").value.trim(), password: $("f-password").value };
     if (mode === "signup") {
       payload.name = $("f-name").value.trim();
@@ -565,6 +614,7 @@
     $("snippet").textContent =
       '<script src="' + location.origin + '/widget.js" data-key="' + b.publicKey + '" async><\/script>';
     renderLowAlert(b);
+    $("verify-alert").hidden = !me.user || me.user.emailVerified !== false;
     loadChannels();
     if (!b.setupPaid) {
       $("plan-note").textContent =
@@ -601,6 +651,19 @@
       box.hidden = true;
     };
   }
+  $("verify-resend").addEventListener("click", function () {
+    var btn = $("verify-resend");
+    btn.disabled = true;
+    api("/api/auth/resend-verification", { method: "POST", body: "{}" })
+      .then(function (data) {
+        $("verify-ok").textContent = data.emailVerified
+          ? "Your email is already verified."
+          : "Link sent again. Please check your inbox (and spam folder).";
+        if (data.emailVerified) { me.user.emailVerified = true; renderBusiness(); }
+      })
+      .catch(function (e) { $("verify-ok").textContent = e.message; })
+      .finally(function () { btn.disabled = false; });
+  });
   ["website", "whatsapp", "instagram"].forEach(function (k) {
     $("ch-" + k).addEventListener("change", function () {
       var channels = {
@@ -1043,12 +1106,37 @@
   }
 
   /* ---------- boot ---------- */
-  api("/api/config").then(function (cfg) {
+  var params = new URLSearchParams(location.search);
+  if (params.get("reset")) {
+    resetToken = params.get("reset");
+    $("auth").hidden = false;
+    setMode("reset");
+    $("auth-ok").textContent = "Set a new password for your account.";
+  }
+  var bootReady = params.get("verify")
+    ? api("/api/auth/verify-email", { method: "POST",
+        body: JSON.stringify({ token: params.get("verify") }) })
+        .then(function () {
+          history.replaceState(null, "", "/app.html");
+          $("auth").hidden = false;
+          setMode("login");
+          $("auth-ok").textContent = "Email verified. Your chatbot trial is switched on.";
+        })
+        .catch(function (e) {
+          history.replaceState(null, "", "/app.html");
+          $("auth").hidden = false;
+          setMode("login");
+          $("auth-err").textContent = e.message;
+        })
+    : Promise.resolve();
+  bootReady.then(function () {
+    return api("/api/config");
+  }).then(function (cfg) {
     config = cfg;
     if (cfg.googleLogin) $("google-wrap").hidden = false;
     return api("/api/auth/me");
   }).then(function (data) {
-    if (data.user) { me = data; showDash(); }
+    if (data.user && !resetToken) { me = data; showDash(); }
     else $("auth").hidden = false;
   }).catch(function () { $("auth").hidden = false; });
 })();

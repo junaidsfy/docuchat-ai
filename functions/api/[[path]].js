@@ -2,7 +2,9 @@
 // Secrets (Cloudflare only, never in code): GEMINI_API_KEY, GROQ_API_KEY,
 // OPENROUTER_API_KEY (AI fallback: Gemini -> Groq -> OpenRouter),
 // RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
-// META_APP_SECRET, META_WEBHOOK_VERIFY_TOKEN, CHANNEL_ENCRYPTION_KEY
+// META_APP_SECRET, META_WEBHOOK_VERIFY_TOKEN, CHANNEL_ENCRYPTION_KEY,
+// RESEND_API_KEY, EMAIL_FROM (email verify + password reset + alerts),
+// RAZORPAY_WEBHOOK_SECRET (payment webhook signature).
 // (Phase 3 Instagram + Phase 4 WhatsApp; channel tokens encrypted at rest).
 // Demo data lives with business_id NULL; every signed-up business is isolated.
 
@@ -98,11 +100,21 @@ async function ensureTables(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS processed_events (event_id TEXT PRIMARY KEY, channel TEXT, ts INTEGER)"),
     db.prepare("CREATE TABLE IF NOT EXISTS meta_oauth_states (state_hash TEXT PRIMARY KEY, business_id TEXT, user_id TEXT, expires_at INTEGER)"),
     db.prepare("CREATE TABLE IF NOT EXISTS meta_pending (id_hash TEXT PRIMARY KEY, business_id TEXT, token_enc TEXT, accounts TEXT, expires_at INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS auth_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT, purpose TEXT, expires_at INTEGER, created_at INTEGER)"),
   ]);
   const cols = (await db.prepare("PRAGMA table_info(documents)").all()).results || [];
   if (!cols.some((c) => c.name === "business_id")) {
     await db.prepare("ALTER TABLE documents ADD COLUMN business_id TEXT").run();
   }
+  const ucols = (await db.prepare("PRAGMA table_info(users)").all()).results || [];
+  if (ucols.length && !ucols.some((c) => c.name === "email_verified_at")) {
+    await db.prepare("ALTER TABLE users ADD COLUMN email_verified_at TEXT").run();
+  }
+  // Email verification se pehle ke account (31 Dec 2026 raat 10 baje IST
+  // se pehle bane) verified maane jayenge — purane customer band na hon.
+  await db.prepare(
+    "UPDATE users SET email_verified_at = created_at WHERE email_verified_at IS NULL AND created_at < '2026-12-31T16:30:00.000Z'"
+  ).run().catch(() => {});
   const bcols = (await db.prepare("PRAGMA table_info(businesses)").all()).results || [];
   if (bcols.length && !bcols.some((c) => c.name === "alerts_sent")) {
     await db.prepare("ALTER TABLE businesses ADD COLUMN alerts_sent TEXT").run();
@@ -125,6 +137,7 @@ async function ensureTables(db) {
     db.prepare("DELETE FROM answer_cache WHERE created_at < ?").bind(now - CACHE_TTL_MS),
     db.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(new Date(now).toISOString()),
     db.prepare("DELETE FROM processed_events WHERE ts < ?").bind(now - 7 * 86400000),
+    db.prepare("DELETE FROM auth_tokens WHERE expires_at < ?").bind(now),
   ]).catch(() => {});
   })();
   return tablesReady;
@@ -315,12 +328,79 @@ async function currentUser(db, request) {
   const match = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)dc_session=([a-f0-9]+)/);
   if (!match) return null;
   const row = await db.prepare(
-    "SELECT u.id, u.email, u.name FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
+    "SELECT u.id, u.email, u.name, u.email_verified_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?"
   ).bind(await sha256Hex(match[1]), new Date().toISOString()).first();
   return row || null;
 }
 async function businessOf(db, userId) {
   return (await db.prepare("SELECT * FROM businesses WHERE owner_id = ? ORDER BY created_at LIMIT 1").bind(userId).first()) || null;
+}
+
+// ---- email verification + password reset ----
+// Link ek baar ka hai, database mein sirf uska hash rehta hai.
+// Trial tabhi rukega jab asal domain se email ja sakta ho: test sender
+// (onboarding@resend.dev) sirf apne account par bhejta hai, isliye us
+// haalat mein customer ko band karna galat hoga. Domain verify hote hi
+// (EMAIL_FROM apne domain ka) rok apne aap chalu ho jayegi.
+function emailConfigured(env) {
+  return !!(env.RESEND_API_KEY && env.EMAIL_FROM);
+}
+function emailVerificationEnforced(env) {
+  return emailConfigured(env) && !String(env.EMAIL_FROM).includes("resend.dev");
+}
+async function sendEmail(env, to, subject, text) {
+  if (!emailConfigured(env)) return false;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.RESEND_API_KEY}` },
+    body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject, text }),
+  }).catch(() => null);
+  return !!res?.ok;
+}
+async function createAuthToken(db, userId, purpose, ttlMs) {
+  const token = randomHex(32);
+  await db.prepare("DELETE FROM auth_tokens WHERE user_id = ? AND purpose = ?").bind(userId, purpose).run();
+  await db.prepare(
+    "INSERT INTO auth_tokens (token_hash, user_id, purpose, expires_at, created_at) VALUES (?, ?, ?, ?, ?)"
+  ).bind(await sha256Hex(token), userId, purpose, Date.now() + ttlMs, Date.now()).run();
+  return token;
+}
+async function consumeAuthToken(db, token, purpose) {
+  if (!/^[a-f0-9]{64}$/.test(String(token || ""))) return null;
+  const hash = await sha256Hex(token);
+  const row = await db.prepare(
+    "SELECT user_id FROM auth_tokens WHERE token_hash = ? AND purpose = ? AND expires_at > ?"
+  ).bind(hash, purpose, Date.now()).first();
+  // ek baar use hua to khatm, chahe sahi ho ya expire
+  await db.prepare("DELETE FROM auth_tokens WHERE token_hash = ?").bind(hash).run().catch(() => {});
+  return row?.user_id || null;
+}
+async function sendVerificationEmail(env, db, origin, user) {
+  const token = await createAuthToken(db, user.id, "verify", 24 * 3600000);
+  return sendEmail(env, user.email, "Verify your email — DocuChat AI",
+    `Hello ${user.name || ""},
+
+Welcome to DocuChat AI. Please verify your email by opening this link (valid for 24 hours):
+${origin}/app.html?verify=${token}
+
+If you did not create this account, ignore this email.
+
+— DocuChat AI`);
+}
+async function sendResetEmail(env, db, origin, user) {
+  const token = await createAuthToken(db, user.id, "reset", 3600000);
+  return sendEmail(env, user.email, "Reset your password — DocuChat AI",
+    `Hello ${user.name || ""},
+
+Open this link to set a new password (valid for 1 hour, works once):
+${origin}/app.html?reset=${token}
+
+If you did not ask for this, ignore this email — your password stays the same.
+
+— DocuChat AI`);
+}
+function publicUser(user) {
+  return { email: user.email, name: user.name || "", emailVerified: !!user.email_verified_at };
 }
 // Ready sawal (quick reply options): zyada se zyada 4, har ek 80 akshar.
 // Dashboard se badle ja sakte hain; khaali rakho to options nahi dikhenge.
@@ -459,6 +539,20 @@ async function answerForBusiness(env, db, business, question, opts = {}) {
     return Math.max(0, f.questions_limit - f.questions_used);
   };
 
+  // Free trial sirf verified email par (repeat trial rokne ke liye).
+  // Paid plan par ye rok nahi; email setup adhoora ho to bhi nahi.
+  if (business.plan === "trial" && emailVerificationEnforced(env)) {
+    const ownerRow = await db.prepare("SELECT email_verified_at FROM users WHERE id = ?")
+      .bind(business.owner_id).first();
+    if (!ownerRow?.email_verified_at) {
+      return { status: 200, body: {
+        answer: withOwnerLine(business,
+          "This chatbot is almost ready. The business owner just needs to verify their email to switch it on."),
+        emailVerificationRequired: true, questionsLeft: await leftNow(),
+      } };
+    }
+  }
+
   if (!owner) {
     // 1) rate limit: ek visitor minute mein 10 se zyada sawal nahi
     const recent = await db.prepare(
@@ -567,23 +661,16 @@ async function maybeSendLowAlert(env, db, business) {
   const fresh = await db.prepare("SELECT * FROM businesses WHERE id = ?").bind(business.id).first();
   const level = alertLevel(fresh.questions_limit, fresh.questions_used);
   if (!level || fresh.alerts_sent === level || (level === "low" && fresh.alerts_sent === "zero")) return level;
-  if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return level; // email key aane par chalega
+  if (!emailConfigured(env)) return level; // email key aane par chalega
   const owner = await db.prepare("SELECT email, name FROM users WHERE id = ?").bind(fresh.owner_id).first();
   if (!owner?.email) return level;
   const left = Math.max(0, fresh.questions_limit - fresh.questions_used);
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.RESEND_API_KEY}` },
-    body: JSON.stringify({
-      from: env.EMAIL_FROM,
-      to: [owner.email],
-      subject: left > 0 ? `DocuChat AI: only ${left} questions left` : "DocuChat AI: your questions are over",
-      text: left > 0
-        ? `Hello ${owner.name || ""},\n\nYour DocuChat AI chatbot for ${fresh.name} has ${left} questions left in this packet.\nIf you want more, buy an extra packet or renew your plan from your dashboard. If not, no problem — the chatbot will simply pause when the packet ends.\n\n— DocuChat AI`
-        : `Hello ${owner.name || ""},\n\nYour DocuChat AI question packet for ${fresh.name} is over, so the chatbot has paused.\nBuy an extra packet or renew your plan from your dashboard to start it again.\n\n— DocuChat AI`,
-    }),
-  }).catch(() => null);
-  if (res?.ok) {
+  const sent = await sendEmail(env, owner.email,
+    left > 0 ? `DocuChat AI: only ${left} questions left` : "DocuChat AI: your questions are over",
+    left > 0
+      ? `Hello ${owner.name || ""},\n\nYour DocuChat AI chatbot for ${fresh.name} has ${left} questions left in this packet.\nIf you want more, buy an extra packet or renew your plan from your dashboard. If not, no problem — the chatbot will simply pause when the packet ends.\n\n— DocuChat AI`
+      : `Hello ${owner.name || ""},\n\nYour DocuChat AI question packet for ${fresh.name} is over, so the chatbot has paused.\nBuy an extra packet or renew your plan from your dashboard to start it again.\n\n— DocuChat AI`);
+  if (sent) {
     await db.prepare("UPDATE businesses SET alerts_sent = ? WHERE id = ?").bind(level, business.id).run();
   }
   return level;
@@ -594,6 +681,30 @@ async function activatePlan(db, businessId, planKey) {
   await db.prepare(
     "UPDATE businesses SET plan = ?, questions_limit = ?, questions_used = 0, period_end = ?, setup_paid = 1 WHERE id = ?"
   ).bind(planKey, plan.questions, periodEnd, businessId).run();
+}
+
+// Payment pakka ho jaye to packet/plan ek hi baar badhe — chahe khabar
+// browser verify se aaye ya Razorpay webhook se (tab band ho jaye tab bhi).
+async function creditPayment(db, payment, paymentId) {
+  const reused = await db.prepare(
+    "SELECT id FROM payments WHERE razorpay_payment_id = ? AND id != ? AND status = 'paid'"
+  ).bind(paymentId, payment.id).first();
+  if (reused) return { ok: false, reused: true };
+  const marked = await db.prepare(
+    "UPDATE payments SET status = 'paid', razorpay_payment_id = ? WHERE id = ? AND status != 'paid'"
+  ).bind(paymentId, payment.id).run();
+  if ((marked?.meta?.changes || 0) === 0) return { ok: true, already: true };
+  if (TOPUPS[payment.plan]) {
+    const extendTo = new Date(Date.now() + 30 * 86400000).toISOString();
+    await db.prepare(
+      "UPDATE businesses SET questions_limit = questions_limit + ?, alerts_sent = NULL, " +
+      "period_end = CASE WHEN period_end IS NULL OR period_end < ? THEN ? ELSE period_end END WHERE id = ?"
+    ).bind(TOPUPS[payment.plan].questions, new Date().toISOString(), extendTo, payment.business_id).run();
+  } else if (PLANS[payment.plan]) {
+    await activatePlan(db, payment.business_id, payment.plan);
+    await db.prepare("UPDATE businesses SET alerts_sent = NULL WHERE id = ?").bind(payment.business_id).run();
+  }
+  return { ok: true, credited: true };
 }
 
 // ---- Phase 3 Instagram + Phase 4 WhatsApp channels ----
@@ -945,13 +1056,52 @@ export async function onRequest(context) {
       return new Response("EVENT_RECEIVED", { status: 200, headers: { "Content-Type": "text/plain" } });
     }
 
+    // Razorpay webhook: customer paisa dekar tab band kar de tab bhi
+    // packet mil jaye. Signature webhook secret se check hoti hai;
+    // bina secret ye band rehta hai (503), nakli khabar par kuch nahi hota.
+    if (path === "/api/webhooks/razorpay" && method === "POST") {
+      if (!env.RAZORPAY_WEBHOOK_SECRET) return json({ error: "not set up" }, 503);
+      const raw = await request.text();
+      if (raw.length > 1024 * 1024) return json({ error: "too large" }, 413);
+      const signature = request.headers.get("X-Razorpay-Signature") || "";
+      const expected = await hmacHex(env.RAZORPAY_WEBHOOK_SECRET, raw);
+      if (!signature || !safeEqual(expected, signature)) return json({ error: "bad signature" }, 403);
+      let payload = null;
+      try { payload = JSON.parse(raw); } catch { return json({ error: "bad json" }, 400); }
+      const event = String(payload?.event || "");
+      const entity = payload?.payload?.payment?.entity || {};
+      const orderId = String(entity.order_id || "");
+      const paymentId = String(entity.id || "");
+      if ((event === "payment.captured" || event === "order.paid") && orderId && paymentId) {
+        const payment = await db.prepare("SELECT * FROM payments WHERE razorpay_order_id = ?")
+          .bind(orderId).first();
+        if (!payment) return json({ ok: true, ignored: "unknown order" });
+        // amount server ke record se milna chahiye, warna credit nahi
+        if (Number(entity.amount) !== Number(payment.amount_paise)) {
+          return json({ ok: true, ignored: "amount mismatch" });
+        }
+        const done = await creditPayment(db, payment, paymentId);
+        return json({ ok: true, credited: !!done.credited, already: !!done.already });
+      }
+      if (event === "payment.failed" && orderId) {
+        await db.prepare(
+          "UPDATE payments SET status = 'failed', razorpay_payment_id = ? WHERE razorpay_order_id = ? AND status = 'created'"
+        ).bind(paymentId || null, orderId).run().catch(() => {});
+        return json({ ok: true });
+      }
+      return json({ ok: true, ignored: event || "unknown" });
+    }
+
     if (path === "/api/config" && method === "GET") {
       return json({
         googleLogin: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
         razorpay: !!(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
         razorpayKeyId: env.RAZORPAY_KEY_ID || null,
         plans: PLANS, topups: TOPUPS, setupFeePaise: SETUP_FEE_PAISE, trialQuestions: TRIAL_QUESTIONS,
-        emailAlerts: !!(env.RESEND_API_KEY && env.EMAIL_FROM),
+        emailAlerts: emailConfigured(env),
+        emailVerification: emailVerificationEnforced(env),
+        passwordReset: emailConfigured(env),
+        razorpayWebhook: !!env.RAZORPAY_WEBHOOK_SECRET,
         metaWebhook: !!(env.META_APP_SECRET && env.META_WEBHOOK_VERIFY_TOKEN && env.CHANNEL_ENCRYPTION_KEY),
         metaConnect: !!(env.META_APP_SECRET && env.CHANNEL_ENCRYPTION_KEY),
       });
@@ -971,11 +1121,15 @@ export async function onRequest(context) {
       const existing = await db.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
       if (existing) return json({ error: "This email is already registered. Please log in." }, 409);
       const userId = uid();
-      await db.prepare("INSERT INTO users (id, email, name, password_hash, google_sub, created_at) VALUES (?, ?, ?, ?, NULL, ?)")
-        .bind(userId, email, String(b.name || "").slice(0, 80), await hashPassword(password), new Date().toISOString()).run();
+      const name = String(b.name || "").slice(0, 80);
+      await db.prepare("INSERT INTO users (id, email, name, password_hash, google_sub, created_at, email_verified_at) VALUES (?, ?, ?, ?, NULL, ?, NULL)")
+        .bind(userId, email, name, await hashPassword(password), new Date().toISOString()).run();
       const business = await createBusiness(db, userId, b.businessName);
+      const verificationEmailSent = await sendVerificationEmail(env, db, url.origin,
+        { id: userId, email, name }).catch(() => false);
       const token = await createSession(db, userId);
-      return json({ ok: true, user: { email, name: b.name || "" }, business: publicBusiness(business) },
+      return json({ ok: true, user: { email, name, emailVerified: false },
+        verificationEmailSent, business: publicBusiness(business) },
         200, { "Set-Cookie": sessionCookie(token) });
     }
     if (path === "/api/auth/login" && method === "POST") {
@@ -999,7 +1153,7 @@ export async function onRequest(context) {
       }
       await db.prepare("DELETE FROM auth_attempts WHERE email = ?").bind(email).run();
       const token = await createSession(db, user.id);
-      return json({ ok: true, user: { email: user.email, name: user.name }, business: publicBusiness(await businessOf(db, user.id)) },
+      return json({ ok: true, user: publicUser(user), business: publicBusiness(await businessOf(db, user.id)) },
         200, { "Set-Cookie": sessionCookie(token) });
     }
     if (path === "/api/auth/logout" && method === "POST") {
@@ -1013,7 +1167,71 @@ export async function onRequest(context) {
       const biz = await businessOf(db, user.id);
       const pub = publicBusiness(biz);
       if (pub) pub.protection = await protectionStats(db, biz.id);
-      return json({ user: { email: user.email, name: user.name }, business: pub });
+      return json({ user: publicUser(user), business: pub });
+    }
+
+    if (path === "/api/auth/verify-email" && method === "POST") {
+      const ipKey = "verify-ip:" + visitorIp(request);
+      const tries = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email = ? AND ts > ?")
+        .bind(ipKey, Date.now() - 3600000).first();
+      if ((tries?.n || 0) >= 20) return json({ error: "Too many tries. Please wait an hour." }, 429);
+      await db.prepare("INSERT INTO auth_attempts (email, ts) VALUES (?, ?)").bind(ipKey, Date.now()).run();
+      const userId = await consumeAuthToken(db, String((await body()).token || ""), "verify");
+      if (!userId) return json({ error: "This verification link has expired. Please log in and send a new one." }, 400);
+      await db.prepare("UPDATE users SET email_verified_at = ? WHERE id = ?")
+        .bind(new Date().toISOString(), userId).run();
+      return json({ ok: true, emailVerified: true });
+    }
+    if (path === "/api/auth/resend-verification" && method === "POST") {
+      const resendUser = await currentUser(db, request);
+      if (!resendUser) return json({ error: "Please log in first." }, 401);
+      if (resendUser.email_verified_at) return json({ ok: true, emailVerified: true });
+      const key = "resend-verify:" + resendUser.id;
+      const tries = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email = ? AND ts > ?")
+        .bind(key, Date.now() - 3600000).first();
+      if ((tries?.n || 0) >= 5) return json({ error: "Too many emails. Please wait an hour." }, 429);
+      await db.prepare("INSERT INTO auth_attempts (email, ts) VALUES (?, ?)").bind(key, Date.now()).run();
+      const sent = await sendVerificationEmail(env, db, url.origin, resendUser).catch(() => false);
+      return json({ ok: true, verificationEmailSent: sent });
+    }
+    if (path === "/api/auth/forgot-password" && method === "POST") {
+      // jawab hamesha ek jaisa — kisi ko pata na chale email hai ya nahi
+      const email = String((await body()).email || "").trim().toLowerCase().slice(0, 254);
+      const ipKey = "forgot-ip:" + visitorIp(request);
+      const ipTries = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email = ? AND ts > ?")
+        .bind(ipKey, Date.now() - 3600000).first();
+      if ((ipTries?.n || 0) < 10) {
+        await db.prepare("INSERT INTO auth_attempts (email, ts) VALUES (?, ?)").bind(ipKey, Date.now()).run();
+        const emailKey = "forgot:" + email;
+        const emailTries = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email = ? AND ts > ?")
+          .bind(emailKey, Date.now() - 3600000).first();
+        if ((emailTries?.n || 0) < 5) {
+          await db.prepare("INSERT INTO auth_attempts (email, ts) VALUES (?, ?)").bind(emailKey, Date.now()).run();
+          const user = await db.prepare("SELECT id, email, name FROM users WHERE email = ?").bind(email).first();
+          if (user) await sendResetEmail(env, db, url.origin, user).catch(() => false);
+        }
+      }
+      return json({ ok: true, message: "If this email has an account, a password reset link has been sent." });
+    }
+    if (path === "/api/auth/reset-password" && method === "POST") {
+      const b = await body();
+      const password = String(b.password || "");
+      if (password.length < 8 || password.length > 200) {
+        return json({ error: "Password must be 8 to 200 characters." }, 400);
+      }
+      const ipKey = "reset-ip:" + visitorIp(request);
+      const tries = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email = ? AND ts > ?")
+        .bind(ipKey, Date.now() - 3600000).first();
+      if ((tries?.n || 0) >= 20) return json({ error: "Too many tries. Please wait an hour." }, 429);
+      await db.prepare("INSERT INTO auth_attempts (email, ts) VALUES (?, ?)").bind(ipKey, Date.now()).run();
+      const userId = await consumeAuthToken(db, String(b.token || ""), "reset");
+      if (!userId) return json({ error: "This reset link has expired or was already used. Please ask for a new one." }, 400);
+      await db.prepare("UPDATE users SET password_hash = ?, email_verified_at = ? WHERE id = ?")
+        .bind(await hashPassword(password), new Date().toISOString(), userId).run();
+      // purane session aur bache hue link sab bekaar
+      await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
+      await db.prepare("DELETE FROM auth_tokens WHERE user_id = ?").bind(userId).run();
+      return json({ ok: true });
     }
 
     // Meta one-button connect shuru: login wala dukaan-daar hi ja sakta
@@ -1140,14 +1358,16 @@ export async function onRequest(context) {
       if (!user) user = await db.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
       if (!user) {
         const userId = uid();
-        await db.prepare("INSERT INTO users (id, email, name, password_hash, google_sub, created_at) VALUES (?, ?, ?, NULL, ?, ?)")
-          .bind(userId, email, String(info.name || "").slice(0, 80), info.sub, new Date().toISOString()).run();
+        await db.prepare("INSERT INTO users (id, email, name, password_hash, google_sub, created_at, email_verified_at) VALUES (?, ?, ?, NULL, ?, ?, ?)")
+          .bind(userId, email, String(info.name || "").slice(0, 80), info.sub,
+            new Date().toISOString(), new Date().toISOString()).run();
         await createBusiness(db, userId, info.name ? `${info.name}'s Business` : "My Business");
         user = { id: userId };
       } else if (!user.google_sub) {
         // pehle se password wala account Google se jud raha hai: purana
         // password aur purane session bekaar kar do (pre-hijack rok)
-        await db.prepare("UPDATE users SET google_sub = ?, password_hash = NULL WHERE id = ?").bind(info.sub, user.id).run();
+        await db.prepare("UPDATE users SET google_sub = ?, password_hash = NULL, email_verified_at = ? WHERE id = ?")
+          .bind(info.sub, new Date().toISOString(), user.id).run();
         await db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id).run();
       }
       const token = await createSession(db, user.id);
@@ -1386,26 +1606,8 @@ export async function onRequest(context) {
       const payment = await db.prepare("SELECT * FROM payments WHERE razorpay_order_id = ? AND business_id = ?")
         .bind(orderId, business.id).first();
       if (!payment) return json({ error: "Payment not found." }, 404);
-      const reused = await db.prepare(
-        "SELECT id FROM payments WHERE razorpay_payment_id = ? AND id != ? AND status = 'paid'"
-      ).bind(paymentId, payment.id).first();
-      if (reused) return json({ error: "This payment was already used." }, 400);
-      // atomic: ek saath do verify aayein to packet ek hi baar badhe
-      const marked = await db.prepare(
-        "UPDATE payments SET status = 'paid', razorpay_payment_id = ? WHERE id = ? AND status != 'paid'"
-      ).bind(paymentId, payment.id).run();
-      if ((marked?.meta?.changes || 0) > 0) {
-        if (TOPUPS[payment.plan]) {
-          const extendTo = new Date(Date.now() + 30 * 86400000).toISOString();
-          await db.prepare(
-            "UPDATE businesses SET questions_limit = questions_limit + ?, alerts_sent = NULL, " +
-            "period_end = CASE WHEN period_end IS NULL OR period_end < ? THEN ? ELSE period_end END WHERE id = ?"
-          ).bind(TOPUPS[payment.plan].questions, new Date().toISOString(), extendTo, business.id).run();
-        } else {
-          await activatePlan(db, business.id, payment.plan);
-          await db.prepare("UPDATE businesses SET alerts_sent = NULL WHERE id = ?").bind(business.id).run();
-        }
-      }
+      const done = await creditPayment(db, payment, paymentId);
+      if (!done.ok) return json({ error: "This payment was already used." }, 400);
       return json({ ok: true, business: publicBusiness(await businessOf(db, user.id)) });
     }
 
