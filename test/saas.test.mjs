@@ -30,7 +30,9 @@ globalThis.fetch = async (url, opts = {}) => {
   const u = String(url);
   if (u.includes(":generateContent")) {
     const prompt = JSON.parse(opts.body).contents[0].parts[0].text;
-    const answer = prompt.includes("Masala chai costs 20")
+    const answer = prompt.includes("Starter Plan: Rs 1,499")
+      ? "Plans start at Rs 1,499 per month."
+      : prompt.includes("Masala chai costs 20")
       ? "Masala chai costs 20 rupees."
       : prompt.includes("Haircut costs 299")
         ? "A haircut costs 299 rupees."
@@ -122,6 +124,16 @@ r = await call("/api/widget/info?key=" + keyB);
 check("widget info name", r.data.name === "Bikram Salon" && r.data.websiteEnabled === true);
 r = await call("/api/widget/ask", "POST", { key: "dc_wrong", question: "hi" });
 check("widget bad key 404", r.status === 404);
+
+// regression 2027-01-02: "Pricing" section must answer "What is the price?"
+// (PDF chunks: intro mentions price, pricing chunk itself has no word "price")
+await call("/api/business/documents", "PUT", { docs: [{ id: "d2", name: "Info.pdf", addedAt: "2027-01-02", chunks: [
+  { text: "When a customer asks about price, timing, or services, we reply instantly.", page: 1 },
+  { text: "Channels Website and Instagram are live. Pricing Starter Plan: Rs 1,499 per month, 1,000 questions. Growth Plan: Rs 2,499 per month.", page: 1 },
+  { text: "Free trial Every plan starts with a 7-day free trial with 200 free questions.", page: 1 },
+] }] }, cookieB);
+r = await call("/api/business/ask", "POST", { question: "What is the price?" }, cookieB);
+check("pricing section answers price question", r.data.answer?.includes("1,499"), JSON.stringify(r.data));
 
 // channels: choose whatsapp+instagram, website off blocks widget
 r = await call("/api/business", "PATCH", { channels: { website: false, whatsapp: true, instagram: true } }, cookieA);

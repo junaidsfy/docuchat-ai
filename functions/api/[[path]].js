@@ -249,7 +249,7 @@ const STOP = new Set(
   "the a an is are was were what when where which who how why can could do does did in on at of to for and or with my your our it this that be have has kya hai hain ka ki ke ko mein me se aur kab kahan kaise kitna kitni".split(" ")
 );
 const SYNONYMS = {
-  price: ["price", "cost", "charge", "fee", "daam", "rate"],
+  price: ["price", "pricing", "cost", "charge", "fee", "daam", "rate", "plan", "plans", "monthly"],
   timing: ["timing", "timings", "time", "hours", "open", "samaya", "baje"],
   appointment: ["appointment", "book", "booking", "visit"],
   address: ["address", "location", "pata", "kahan"],
@@ -258,23 +258,33 @@ function tokenize(text) {
   return String(text || "").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ")
     .split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
 }
+// price/pricing, timing/timings jaise shabd ek maano — warna
+// "Pricing" wala section "price" sawal par chhoot jata tha (2027-01-02 bug)
+function stemWord(w) {
+  let x = String(w || "").toLowerCase();
+  x = x.replace(/(ing|edly|ed)$/, "").replace(/ies$/, "y").replace(/(es|s)$/, "").replace(/e$/, "");
+  return x;
+}
 function topChunks(question, docs, limit = 4) {
   const qTokens = tokenize(question);
   const expanded = new Set(qTokens);
   for (const [key, words] of Object.entries(SYNONYMS)) {
     if (words.some((w) => qTokens.includes(w))) { words.forEach((w) => expanded.add(w)); expanded.add(key); }
   }
+  const qStems = new Set(qTokens.map(stemWord));
+  const expandedStems = new Set([...expanded].map(stemWord));
   const ranked = [];
   let order = 0;
   for (const doc of docs) for (const chunk of doc.chunks || []) {
-    const text = String(chunk.text || "").toLowerCase();
+    const stems = new Set(tokenize(chunk.text).map(stemWord));
     let score = 0;
-    for (const t of expanded) if (text.includes(t)) score += qTokens.includes(t) ? 2 : 1;
+    for (const t of expandedStems) if (stems.has(t)) score += qStems.has(t) ? 2 : 1;
     ranked.push({ text: chunk.text, score, order: order++ });
   }
   ranked.sort((a, b) => b.score - a.score || a.order - b.order);
-  const positive = ranked.filter((r) => r.score > 0);
-  return (positive.length ? positive : ranked).slice(0, limit);
+  // match wale pehle, phir baaki sections se jagah bharo taaki
+  // paas wala zaroori section (jaise pricing) context se bahar na rahe
+  return ranked.slice(0, limit);
 }
 
 function buildPrompt(question, context) {
