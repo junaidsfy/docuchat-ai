@@ -1021,7 +1021,7 @@ async function metaGraph(path, token, opts = {}) {
 }
 // User token se woh saare Instagram account jo uske Facebook Pages se
 // jude hain. Har account ke saath us Page ka token (jawab bhejne ke liye).
-async function metaInstagramAccounts(userToken) {
+async function metaInstagramAccounts(env, userToken) {
   const data = await metaGraph(
     "/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=100",
     userToken);
@@ -1035,6 +1035,34 @@ async function metaInstagramAccounts(userToken) {
       pageId: String(page.id || ""),
       pageName: String(page.name || "").slice(0, 80),
       pageToken: page.access_token,
+    });
+  }
+  if (out.length) return out;
+  // Fix 2027-01-02 one-click: Login for Business config Page permission
+  // nahi deta, isliye /me/accounts khaali aata hai. Meta ne jo Instagram
+  // account approve kiya hai, woh debug_token ke granular scopes mein
+  // milta hai — wahi account seedha jodo, customer ko lamba process nahi.
+  const appId = env.META_APP_ID || META_APP_ID;
+  if (!env.META_APP_SECRET) return out;
+  const dbg = await metaGraph("/debug_token?" + new URLSearchParams({
+    input_token: userToken,
+    access_token: `${appId}|${env.META_APP_SECRET}`,
+  }), "");
+  const ids = new Set();
+  for (const scope of dbg?.data?.granular_scopes || []) {
+    if (!["instagram_basic", "instagram_manage_messages"].includes(scope.scope)) continue;
+    for (const id of scope.target_ids || []) {
+      if (/^[0-9]{5,25}$/.test(String(id))) ids.add(String(id));
+    }
+  }
+  for (const igId of ids) {
+    const info = await metaGraph(`/${igId}?fields=id,username`, userToken);
+    out.push({
+      igId,
+      username: String(info?.username || "").slice(0, 80),
+      pageId: "",
+      pageName: "",
+      pageToken: userToken,
     });
   }
   return out;
@@ -1479,7 +1507,7 @@ export async function onRequest(context) {
         fb_exchange_token: tokenData.access_token,
       }), "");
       const userToken = longData?.access_token || tokenData.access_token;
-      const accounts = await metaInstagramAccounts(userToken);
+      const accounts = await metaInstagramAccounts(env, userToken);
       if (!accounts.length) return metaRedirect("no-instagram");
       if (accounts.length === 1) {
         const done = await connectInstagramAccount(env, db, cbBiz, accounts[0]);
@@ -1668,7 +1696,7 @@ export async function onRequest(context) {
       const userToken = await decryptToken(env, row.token_enc);
       if (!userToken) return json({ error: "Connection expired. Please connect again." }, 400);
       // page token dobara server par lao — browser ne jo bheja us par bharosa nahi
-      const accounts = await metaInstagramAccounts(userToken);
+      const accounts = await metaInstagramAccounts(env, userToken);
       const account = accounts.find((a) => a.igId === igId);
       if (!account) return json({ error: "That account was not found. Please connect again." }, 400);
       const done = await connectInstagramAccount(env, db, business, account);
