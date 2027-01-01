@@ -15,7 +15,6 @@ const PLANS = {
   growth: { name: "Growth", amountPaise: 249900, questions: 3000 },
   pro: { name: "Pro", amountPaise: 399900, questions: 8000 },
 };
-const SETUP_FEE_PAISE = 99900; // one-time; first 5 businesses free
 const TOPUPS = {
   topup500: { name: "Extra 500 questions", amountPaise: 74900, questions: 500 },
   topup1000: { name: "Extra 1,000 questions", amountPaise: 149900, questions: 1000 },
@@ -560,21 +559,19 @@ function publicBusiness(b) {
     id: b.id, name: b.name, publicKey: b.public_key, plan: b.plan,
     questionsLimit: b.questions_limit, questionsUsed: b.questions_used,
     questionsLeft: Math.max(0, b.questions_limit - b.questions_used),
-    periodEnd: b.period_end, channels, setupPaid: !!b.setup_paid,
+    periodEnd: b.period_end, channels,
     contactPhone: b.contact_phone || "",
     quickQuestions: quickQuestionsOf(b),
   };
 }
 async function createBusiness(db, userId, name) {
   const id = uid();
-  const count = await db.prepare("SELECT COUNT(*) AS n FROM businesses").first();
-  const setupFree = (count?.n || 0) < 5;
   await db.prepare(
     "INSERT INTO businesses (id, owner_id, name, public_key, plan, questions_limit, questions_used, period_end, channels, setup_paid, created_at) VALUES (?, ?, ?, ?, 'trial', ?, 0, ?, ?, ?, ?)"
   ).bind(id, userId, String(name || "My Business").slice(0, 120), "dc_" + randomHex(16),
     TRIAL_QUESTIONS, new Date(Date.now() + 7 * 86400000).toISOString(),
     JSON.stringify({ website: true, whatsapp: false, instagram: false }),
-    setupFree ? 1 : 0, new Date().toISOString()).run();
+    1, new Date().toISOString()).run();
   return businessOf(db, userId);
 }
 
@@ -1409,7 +1406,7 @@ export async function onRequest(context) {
         googleLogin: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
         razorpay: !!(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
         razorpayKeyId: env.RAZORPAY_KEY_ID || null,
-        plans: PLANS, topups: TOPUPS, setupFeePaise: SETUP_FEE_PAISE, trialQuestions: TRIAL_QUESTIONS,
+        plans: PLANS, topups: TOPUPS, trialQuestions: TRIAL_QUESTIONS,
         emailAlerts: emailConfigured(env),
         emailVerification: emailVerificationEnforced(env),
         passwordReset: emailConfigured(env),
@@ -1977,8 +1974,7 @@ export async function onRequest(context) {
         "SELECT COUNT(*) AS n FROM payments WHERE business_id = ? AND created_at > ?"
       ).bind(business.id, new Date(Date.now() - 3600000).toISOString()).first();
       if ((recentOrders?.n || 0) >= 20) return json({ error: "Too many payment tries. Please wait an hour." }, 429);
-      const setupDue = TOPUPS[planKey] || business.setup_paid ? 0 : SETUP_FEE_PAISE;
-      const amount = plan.amountPaise + setupDue;
+      const amount = plan.amountPaise;
       const res = await fetch("https://api.razorpay.com/v1/orders", {
         method: "POST",
         headers: {
@@ -1992,7 +1988,7 @@ export async function onRequest(context) {
       const order = await res.json();
       await db.prepare("INSERT INTO payments (id, business_id, razorpay_order_id, razorpay_payment_id, plan, amount_paise, status, created_at) VALUES (?, ?, ?, NULL, ?, ?, 'created', ?)")
         .bind(uid(), business.id, order.id, planKey, amount, new Date().toISOString()).run();
-      return json({ orderId: order.id, amount, keyId: env.RAZORPAY_KEY_ID, plan: planKey, setupDue });
+      return json({ orderId: order.id, amount, keyId: env.RAZORPAY_KEY_ID, plan: planKey });
     }
     if (path === "/api/billing/verify" && method === "POST") {
       const b = await body();

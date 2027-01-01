@@ -28,7 +28,7 @@ ok("header auth state: login/trial Upgrade/paid Buy more", index.includes("data-
 ok("logged-in header: naam text nahi, avatar + green dot", authHeader.includes("auth-avatar") && authHeader.includes("auth-dot") && !authHeader.includes("auth-name"));
 ok("landing par code snippet nahi, code sirf dashboard me", !index.includes("data-key=") && !index.includes("code-line\">") && !index.includes("data-business"));
 ok("clear English / one-tap connect daava nahi", !app.includes("clear English") && !/connect[^.]*one tap|one tap[^.]*connect/i.test(index + app));
-ok("landing setup fee 999 saaf, surprise nahi", index.includes("One-time setup ₹999"));
+ok("setup fee hata, no setup charge saaf", index.includes("No setup charge") && !index.includes("₹999") && !app.includes("setupFeePaise") && !app.includes("one-time setup"));
 ok("dashboard promo code box", app.includes("promo-code") && app.includes("/api/business/promo"));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

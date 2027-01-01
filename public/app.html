@@ -630,11 +630,6 @@
     renderLowAlert(b);
     $("verify-alert").hidden = !me.user || me.user.emailVerified !== false;
     loadChannels();
-    if (!b.setupPaid) {
-      $("plan-note").textContent =
-        "One simple monthly price. A one-time setup fee of " + inr(config.setupFeePaise) +
-        " is added with your first plan. Website and Instagram included, WhatsApp coming soon.";
-    }
   }
   function renderLowAlert(b) {
     var left = b.questionsLeft, limit = b.questionsLimit;
@@ -1128,7 +1123,7 @@
             amount: order.amount,
             currency: "INR",
             name: "DocuChat AI",
-            description: (config.plans[planKey] ? config.plans[planKey].name + " plan" : config.topups[planKey].name) + (order.setupDue ? " + one-time setup" : ""),
+            description: (config.plans[planKey] ? config.plans[planKey].name + " plan" : config.topups[planKey].name),
             order_id: order.orderId,
             prefill: { email: me.user.email, name: me.user.name || "" },
             theme: { color: "#2a2190" },

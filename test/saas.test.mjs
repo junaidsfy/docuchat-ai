@@ -92,7 +92,7 @@ check("config google off until keys", r.data.googleLogin === false);
 // signup business A (chai shop)
 r = await call("/api/auth/signup", "POST", { name: "Asha", email: "asha@example.com", password: "password123", businessName: "Asha Chai" });
 check("signup A", r.status === 200 && r.data.business.plan === "trial" && r.data.business.questionsLimit === 200, JSON.stringify(r.data));
-check("first-5 setup free", r.data.business.setupPaid === true);
+check("no setup fee field", !("setupPaid" in r.data.business));
 const cookieA = r.cookie, keyA = r.data.business.publicKey;
 check("session cookie set", cookieA.startsWith("dc_session="));
 
@@ -168,7 +168,7 @@ check("limit over message", r.data.limitOver === true && r.data.answer.includes(
 
 // Razorpay: order + bad signature + good signature activates plan
 r = await call("/api/billing/order", "POST", { plan: "starter" }, cookieA);
-check("order created 149900 (setup free)", r.data.amount === 149900 && r.data.orderId === "order_test_1", JSON.stringify(r.data));
+check("order created 149900 plan only, no setup", r.data.amount === 149900 && !("setupDue" in r.data) && r.data.orderId === "order_test_1", JSON.stringify(r.data));
 r = await call("/api/billing/verify", "POST", { razorpay_order_id: "order_test_1", razorpay_payment_id: "pay_1", razorpay_signature: "bad" }, cookieA);
 check("bad signature rejected", r.status === 400);
 const sig = createHmac("sha256", RAZORPAY_SECRET).update("order_test_1|pay_1").digest("hex");
@@ -204,7 +204,7 @@ check("no repeat low email", lowEmails().length === 1);
 
 // top-up order + verify adds 500 to packet, clears alert
 r = await call("/api/billing/order", "POST", { plan: "topup500" }, cookieA2);
-check("topup order 74900 no setup", r.data.amount === 74900 && r.data.setupDue === 0, JSON.stringify(r.data));
+check("topup order 74900 only packet price", r.data.amount === 74900 && !("setupDue" in r.data), JSON.stringify(r.data));
 const topupOrderId = globalThis.__lastOrderId;
 const sig2 = createHmac("sha256", RAZORPAY_SECRET).update(topupOrderId + "|pay_2").digest("hex");
 r = await call("/api/billing/verify", "POST", { razorpay_order_id: topupOrderId, razorpay_payment_id: "pay_2", razorpay_signature: sig2 }, cookieA2);
