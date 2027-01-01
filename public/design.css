@@ -349,3 +349,61 @@ body #dash main,body main{padding-bottom:2.2rem}
   body .dark .stat b{font-size:1.45rem;line-height:1.1;white-space:nowrap}
   body .dark .stat span{font-size:.68rem;line-height:1.35;margin-top:.35rem}
 }
+
+/* Phone-display cards 2027-01-02: poora card hi phone screen, inner chhota box nahi */
+body .suite{gap:1.6rem;border-top:0}
+body .suite-card{border:3px solid var(--ink);border-radius:38px;overflow:hidden;background:#fff;
+  box-shadow:0 26px 54px -26px rgba(43,43,140,.45)}
+body .suite-mock{background:linear-gradient(180deg,var(--paper2),#fff);border-bottom:1px solid var(--line);
+  padding:0;min-height:0}
+body .suite-mock::before{content:"";display:block;width:110px;height:22px;margin:10px auto 4px;
+  background:var(--ink);border-radius:999px}
+body .suite-mock .phone-mini{width:100%;margin:0;background:transparent;border:0;border-radius:0;
+  box-shadow:none;padding:1rem 1.3rem 1.4rem;display:flex;flex-direction:column}
+body .suite-mock .phone-mini .msg{font-size:.95rem;padding:.75rem 1rem;max-width:86%;margin-bottom:.7rem}
+body .suite-mock>.mock-row{margin:0 1.3rem .8rem}
+body .suite-mock>.mock-row:first-of-type{margin-top:1rem}
+body .suite-mock>.mock-row:last-child{margin-bottom:1.4rem}
+body .suite-body{padding:1.4rem 1.6rem 1.6rem;background:#fff}
+body .visual{border:3px solid var(--ink);border-radius:38px;padding:1.4rem 1.4rem 2.2rem;
+  background:linear-gradient(180deg,var(--paper2),#fff)}
+body .visual::before{content:"";display:block;width:110px;height:22px;margin:0 auto 1.1rem;
+  background:var(--ink);border-radius:999px}
+body #tab-visual{border:3px solid var(--ink);border-radius:38px;padding:1.4rem;
+  background:linear-gradient(180deg,var(--paper2),#fff);box-shadow:0 26px 54px -26px rgba(43,43,140,.45)}
+body #tab-visual::before{content:"";display:block;width:110px;height:22px;margin:0 auto 1.1rem;
+  background:var(--ink);border-radius:999px}
+body #tab-visual .mock-row,body .visual .mock-row{width:100%}
+@media(max-width:640px){
+  body .suite{gap:1.2rem}
+  body .suite-card{border-radius:32px}
+  body .suite-mock .phone-mini{padding:.9rem 1.05rem 1.2rem}
+  body .suite-mock>.mock-row{margin-left:1.05rem;margin-right:1.05rem}
+  body .suite-body{padding:1.2rem 1.3rem 1.4rem}
+  body .visual,body #tab-visual{border-radius:32px;padding:1.15rem}
+}
+/* Channel cards compact 2027-01-02 */
+body .suite-mock::before{width:88px;height:18px;margin:8px auto 2px}
+body .suite-mock .phone-mini{padding:.75rem 1.1rem 1rem}
+body .suite-mock .phone-mini .msg{font-size:.88rem;padding:.6rem .85rem;margin-bottom:.55rem}
+body .suite-mock>.mock-row{padding:.7rem .9rem;margin-bottom:.6rem;font-size:.92rem}
+body .suite-body{padding:1.05rem 1.3rem 1.25rem}
+body .suite-body h3{font-size:1.15rem;margin-bottom:.35rem}
+body .suite-body p{font-size:.93rem;line-height:1.5}
+body .suite-body a{margin-top:.65rem}
+/* All phone/chat boxes compact 2027-01-02 */
+body .visual{padding:1rem 1.1rem 1.6rem;min-height:0}
+body .visual::before,body #tab-visual::before{width:88px;height:18px;margin-bottom:.85rem}
+body #tab-visual{padding:1rem 1.1rem}
+body .visual .mock-row,body #tab-visual .mock-row{padding:.7rem .9rem;margin-bottom:.6rem;font-size:.92rem}
+body .demo-chat{min-height:0}
+body .demo-msgs{padding:1.1rem;gap:.7rem}
+body .demo-msgs .msg{font-size:.92rem;padding:.7rem .95rem}
+body .phone{min-height:0;padding:.9rem}
+body .phone-body{gap:.6rem;padding:.85rem .2rem}
+body .phone-body .msg{font-size:.9rem;padding:.7rem .95rem}
+@media(max-width:640px){
+  body .visual,body #tab-visual{padding:.9rem}
+  body .demo-msgs{padding:.95rem}
+}
+
