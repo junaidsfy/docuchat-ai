@@ -204,3 +204,59 @@ input:focus,textarea:focus{border-color:var(--accent);background:#fff}
   .hero-folders img,.hero-folders .sheet,.hero-folder{animation-play-state:running!important}
 }
 .signup-card,.form-card,.visual,.tab-panel,.demo-panel{box-shadow:0 24px 54px -34px rgba(43,43,140,.35)}
+
+/* ===== Audit fix 2027-01-01: bold + invisible text (Junaid notice) =====
+   Purane inline style design.css ke baad aate hain, isliye body prefix
+   se specificity badha kar demo wala weight/color pakka kiya. */
+:root{--ink3:#66637f}
+body{font-weight:400}
+body h1,body h2{font-weight:700}
+body h3{font-weight:650}
+body .brand{font-weight:700}
+body .eyebrow{font-weight:650}
+body .btn{font-weight:600}
+body .acc-btn,body .faq summary{font-weight:600}
+body .suite-body a,body .how-links a{font-weight:600}
+body .price,body .plan .price,body .proof-card .big,body .big-num,
+body .stat b,body .stat .n{font-weight:700}
+body .badge,body .soon,body .step .num,body .num{font-weight:650}
+body label,body .form-card label{font-weight:600}
+body .checks{font-weight:550}
+body .mock-row{font-weight:600}
+body .tab-btn,body .tabs button{font-weight:600;color:var(--ink2)}
+body .tab-btn.active{color:#fff}
+body .tabs button.on{color:var(--ink)}
+body .demo-note,body .updated,body .demo-chat-head small{color:var(--ink2)}
+/* footer: halka background par purana safed/pale text invisible tha */
+body footer .brand,body footer h4{color:var(--ink)}
+body footer p,body footer ul a,body .footer-bottom,
+body .footer-bottom a,body .footer-bottom span{color:var(--ink2)}
+body footer ul a:hover,body .footer-bottom a:hover{color:var(--ink)}
+body .footer-bottom{border-top-color:var(--line)}
+/* proof pehla card + dark/stats section: pale text light par */
+body .proof-card.dark-card{color:var(--ink)}
+body .proof-card.dark-card p,body .dark .lede,body .dark .stats-caption,
+body .dark .stats-caption span,body .stat span,body .stat .t,
+body .stat.featured .t{color:var(--ink2)}
+body .dark h2,body .dark .stat b{color:var(--ink)}
+body .dark .eyebrow{color:var(--accent)}
+/* mobile features purana dark blue section -> light demo jaisa */
+body #features{background:transparent!important;color:var(--ink)}
+body #features h2{color:var(--ink)}
+body #features .lede{color:var(--ink2)}
+body #features .eyebrow{color:var(--accent)}
+/* phone mockup head: desktop safed par safed tha; mobile dark phone par safed rakho */
+body .phone-head{color:#fff;font-weight:650}
+body .phone-head small{color:#d7d9ff}
+body .badge.live{color:#0d6b4a}
+body .step-head .num,body .acc-btn .chev,body .mock-row .ok,
+body .checks li::before,body .price-card li::before,body .plan li::before{font-weight:650}
+body .trust span{font-weight:550}
+body .acc-btn{font-size:1rem;font-weight:550;padding:1rem .2rem}
+body .faq summary{font-size:1rem;font-weight:550}
+body .suite-body h3,body .step h3,body .proof-card h3,
+body .channel h3,body .card h2{font-weight:650}
+@media(max-width:640px){
+  body .acc-btn{font-size:.98rem}
+  body .faq summary{font-size:.98rem}
+}

@@ -15,9 +15,9 @@
     "#dcw-btn{position:fixed;right:20px;bottom:20px;z-index:2147483000;width:60px;height:60px;border-radius:16px;border:0;cursor:pointer;background:#16123a;color:#fff;font-size:26px;box-shadow:0 14px 36px rgba(16,12,66,.4);display:flex;align-items:center;justify-content:center}" +
     "#dcw-panel{position:fixed;right:20px;bottom:92px;z-index:2147483000;width:min(370px,calc(100vw - 32px));height:min(540px,calc(100dvh - 124px));background:#fff;color:#17143d;border:1px solid rgba(23,20,61,.13);border-radius:16px;box-shadow:0 26px 64px rgba(16,12,66,.3);display:none;flex-direction:column;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}" +
     "#dcw-panel.open{display:flex}" +
-    "#dcw-head{background:#fff;color:#16123a;border-bottom:1px solid #e0e0f2;color:#fff;padding:18px 20px}" +
+    "#dcw-head{background:#fff;color:#16123a;border-bottom:1px solid #e0e0f2;padding:18px 20px}" +
     "#dcw-head b{font-size:17px;display:block;letter-spacing:-.01em}" +
-    "#dcw-head span{font-size:13px;color:#8a88a3}" +
+    "#dcw-head span{font-size:13px;color:#55536e}" +
     "#dcw-log{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px;background:#fff}" +
     ".dcw-msg{max-width:85%;padding:11px 15px;border-radius:16px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}" +
     ".dcw-me{align-self:flex-end;background:#1e1a8a;color:#fff;border-bottom-right-radius:6px}" +
@@ -25,7 +25,7 @@
     "#dcw-form{display:flex;gap:8px;padding:12px;border-top:1px solid rgba(23,20,61,.13);background:#fff}" +
     "#dcw-input{flex:1;border:1px solid rgba(23,20,61,.16);border-radius:14px;background:#f5f5ff;padding:12px 15px;font-size:16px;outline:none;min-width:0;min-height:48px;font-family:inherit;color:#17143d}" +
     "#dcw-input:focus{border-color:#3d31c9;background:#fff}" +
-    "#dcw-send{border:2px solid #2a2190;border-radius:12px;background:#1e1a8a;color:#fff;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer;min-height:48px;font-family:inherit}" +
+    "#dcw-send{border:2px solid #2a2190;border-radius:12px;background:#1e1a8a;color:#fff;padding:12px 20px;font-size:15px;font-weight:600;cursor:pointer;min-height:48px;font-family:inherit}" +
     "#dcw-send:hover{background:#2b2bd6}" +
     "#dcw-send:disabled{opacity:.5}";
   var style = document.createElement("style");
@@ -114,7 +114,7 @@
           var link = document.createElement("a");
           link.href = "tel:" + data.contactPhone.replace(/[^\d+]/g, "");
           link.textContent = "📞 Call " + data.contactPhone;
-          link.style.cssText = "display:block;margin-top:8px;color:#2b2bd6;font-weight:700";
+          link.style.cssText = "display:block;margin-top:8px;color:#2b2bd6;font-weight:600";
           waiting.appendChild(link);
           var log = document.getElementById("dcw-log");
           log.scrollTop = log.scrollHeight;
