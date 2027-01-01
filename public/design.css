@@ -604,3 +604,27 @@ body .stats-sec .stat:last-child{grid-column:auto!important}
   body .stats-sec .stat b{font-size:1.02rem;white-space:nowrap}
   body .stats-sec .stat span{font-size:.64rem;line-height:1.35}
 }
+
+/* Final CTA contrast fix 2027-01-02: cream par pale text/transparent button hatao */
+body .btn-outline{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+body .btn-outline:hover{background:var(--paper2);color:var(--ink)}
+body .btn-white{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+body .btn-white:hover{background:var(--paper2);color:var(--ink)}
+body .price-card.featured .btn-white{background:#fff;color:var(--ink);border-color:#fff}
+body .price-card.featured .price small{color:#d8d2c2}
+body section.dark.final{background:var(--paper)!important;color:var(--ink)!important}
+body section.dark.final h2{color:var(--ink)}
+body section.dark.final .lede{color:var(--ink2)}
+body section.dark.final .final-cta{position:relative;z-index:2}
+body section.dark.final .btn-white{background:var(--accent);border-color:var(--accent);color:#fff}
+body section.dark.final .btn-white:hover{background:#1a2070;border-color:#1a2070;color:#fff}
+body section.dark.final .btn-outline{background:#fff;border:1.5px solid var(--ink);color:var(--ink)}
+body section.dark.final .folder-bg{width:100px;right:24px;bottom:12px;opacity:.5;z-index:0}
+@media(max-width:640px){
+  body section.dark.final .folder-bg{display:none}
+  body section.dark.final .final-cta{padding-right:0}
+}
+
+/* washed small text audit */
+:root{--ink3:#6f6a5f}
+body .demo-note,body .demo-chat-head small,body .updated{color:var(--ink2)}
