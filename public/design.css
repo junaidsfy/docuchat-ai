@@ -340,3 +340,12 @@ body #dash .err,body #dash .ok{min-height:0;margin:.35rem 0 0}
 body #dash .btn{min-height:44px;padding:.6rem 1.35rem}
 body #dash .row{gap:.6rem}
 body #dash main,body main{padding-bottom:2.2rem}
+
+/* Mobile stats one row 2027-01-02: 3 stats ek line me, chhote */
+@media(max-width:640px){
+  body .dark .stats{grid-template-columns:repeat(3,1fr);gap:0;margin-top:1.8rem;text-align:center}
+  body .dark .stat{padding:14px 6px 6px;border-right:1px solid var(--line);border-bottom:0;text-align:center;min-width:0}
+  body .dark .stat:last-child{grid-column:auto;border-right:0}
+  body .dark .stat b{font-size:1.45rem;line-height:1.1;white-space:nowrap}
+  body .dark .stat span{font-size:.68rem;line-height:1.35;margin-top:.35rem}
+}
