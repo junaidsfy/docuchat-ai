@@ -26,7 +26,7 @@ ok("widget input 16px (iOS zoom nahi)", widget.includes("font-size:16px"));
 const authHeader = readFileSync("public/auth-header.js", "utf8");
 ok("header auth state: login/trial Upgrade/paid Buy more", index.includes("data-auth-header") && index.includes("data-auth-nav") && authHeader.includes("/api/auth/me") && authHeader.includes("Upgrade") && authHeader.includes("Buy more questions") && authHeader.includes("pageshow"));
 ok("logged-in header: naam text nahi, avatar + green dot", authHeader.includes("auth-avatar") && authHeader.includes("auth-dot") && !authHeader.includes("auth-name"));
-ok("widget example data-key, purana data-business nahi", index.includes('data-key="your-key"') && !index.includes("data-business"));
+ok("landing par code snippet nahi, code sirf dashboard me", !index.includes("data-key=") && !index.includes("code-line\">") && !index.includes("data-business"));
 ok("clear English / one-tap connect daava nahi", !app.includes("clear English") && !/connect[^.]*one tap|one tap[^.]*connect/i.test(index + app));
 ok("landing setup fee 999 saaf, surprise nahi", index.includes("One-time setup ₹999"));
 ok("dashboard promo code box", app.includes("promo-code") && app.includes("/api/business/promo"));

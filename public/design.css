@@ -595,3 +595,12 @@ body .code-line{background:var(--ink);color:#e8e2d4;border-radius:10px;font-size
   body .stat span{font-size:.66rem}
 }
 body .stats-sec .stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+
+/* Stats single line fix 2027-01-02: last stat purana full-width span hatao */
+body .stats-sec .stat:last-child{grid-column:auto!important}
+@media(max-width:640px){
+  body .stats-sec .stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0}
+  body .stats-sec .stat{padding:.65rem .4rem;min-width:0;text-align:center}
+  body .stats-sec .stat b{font-size:1.02rem;white-space:nowrap}
+  body .stats-sec .stat span{font-size:.64rem;line-height:1.35}
+}
