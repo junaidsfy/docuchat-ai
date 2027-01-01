@@ -160,7 +160,7 @@ nav.main a:hover{color:var(--ink)}
 .demo-chat-head .dot{width:9px;height:9px;border-radius:50%;background:#c9c9e6;flex-shrink:0;transition:background .3s}
 .demo-chat-head .dot.on{background:#1db954;box-shadow:0 0 0 3px rgba(29,185,84,.22)}
 .demo-chat-head .dot.off{background:#ff453a;box-shadow:0 0 0 3px rgba(255,69,58,.18)}
-.demo-chat-head .dots{display:inline-flex;gap:6px;align-items:center;margin-left:2px}
+.demo-chat-head .status-dots{display:inline-flex;flex-direction:row;gap:6px;align-items:center;margin-left:2px}
 .demo-chat-head strong{font-size:1.02rem}
 .demo-chat-head small{margin-left:auto;color:#c9ccff;font-weight:600}
 .demo-msgs{flex:1;padding:1.6rem;display:flex;flex-direction:column;gap:1rem;background:linear-gradient(180deg,#fff,var(--pale))}
@@ -683,7 +683,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
       <div class="demo-chat">
         <div class="demo-chat-head">
           <strong id="demo-name">Sunrise Clinic</strong>
-          <span class="dots"><span class="dot" id="dot-server" title="Server and messages" role="img" aria-label="Server and messages status"></span><span class="dot" id="dot-ai" title="AI answers" role="img" aria-label="AI answers status"></span></span>
+          <span class="status-dots"><span class="dot" id="dot-server" title="Server and messages" role="img" aria-label="Server and messages status"></span><span class="dot" id="dot-ai" title="AI answers" role="img" aria-label="AI answers status"></span></span>
         </div>
         <div class="demo-msgs" id="demo-msgs" aria-live="polite"></div>
         <p class="demo-note">Sample data shown above. Your chatbot answers from <em>your</em> data —

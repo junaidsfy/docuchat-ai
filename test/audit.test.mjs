@@ -8,6 +8,7 @@ const widget = readFileSync("public/widget.js", "utf8");
 
 ok("landing par personal baatein nahi (trial shartein/pehle client)", !/7-day|seven-day|free trial|first 5|first five|setup free/i.test(index) && index.includes("Start free"));
 ok("demo chat me do status dots: server + AI (Junaid ka order)", index.includes('id="dot-server"') && index.includes('id="dot-ai"') && index.includes("/api/status") && !index.includes("AI is live") && !index.includes("team is online"));
+ok("status dots ek line me side by side (journey .dots column se alag)", index.includes('class="status-dots"') && index.includes(".demo-chat-head .status-dots{display:inline-flex;flex-direction:row"));
 ok("website likhai proper English, Hinglish nahi", !/Data daalo|Chatbot taiyaar|Price kitna|Timing kya|faltu|Bhaiya|Namaste|ka price|hai kya|shuru karun/i.test(index + app));
 const design = readFileSync("public/design.css", "utf8");
 ok("final demo design har page par, marquee band", design.includes("design-final-2027") && design.includes(".marquee{display:none") && [index, app].every(h => h.includes("/design.css")) && ["privacy.html","terms.html","data-deletion.html"].every(f => readFileSync("public/" + f, "utf8").includes("/design.css")));
