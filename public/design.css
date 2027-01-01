@@ -407,3 +407,60 @@ body .phone-body .msg{font-size:.9rem;padding:.7rem .95rem}
   body .demo-msgs{padding:.95rem}
 }
 
+
+/* Journey 2x2 grid + no dynamic island + smaller phone boxes 2027-01-02 */
+body .suite-mock::before,body .visual::before,body #tab-visual::before{content:none!important;display:none!important}
+body .suite-card{border-radius:30px}
+body .suite-mock .phone-mini{padding:.7rem .95rem .85rem}
+body .suite-mock .phone-mini .msg{font-size:.85rem;padding:.55rem .8rem;margin-bottom:.5rem}
+body .suite-mock>.mock-row{margin-left:.95rem;margin-right:.95rem;padding:.6rem .8rem;font-size:.88rem}
+body .suite-mock>.mock-row:first-of-type{margin-top:.8rem}
+body .suite-mock>.mock-row:last-child{margin-bottom:.95rem}
+body .suite-body{padding:.9rem 1.15rem 1.05rem}
+body .suite-body h3{font-size:1.08rem}
+body .suite-body p{font-size:.9rem}
+body .visual,body #tab-visual{border-radius:30px;padding:.85rem .95rem 1.15rem}
+body #tab-visual{padding:.85rem .95rem}
+body .visual .mock-row,body #tab-visual .mock-row{padding:.6rem .8rem;font-size:.88rem;margin-bottom:.5rem}
+body .demo-msgs{padding:.95rem;gap:.6rem}
+body .demo-msgs .msg{font-size:.88rem;padding:.6rem .85rem}
+body .phone{padding:.75rem;border-radius:34px}
+body .phone-head{padding:.8rem .95rem;border-radius:22px}
+body .phone-body{padding:.7rem .15rem;gap:.55rem}
+body .phone-body .msg{font-size:.87rem;padding:.6rem .85rem}
+body .journey{grid-template-columns:minmax(0,1fr) auto 300px}
+body #steps{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;align-items:stretch}
+body #steps .step{display:flex;flex-direction:column;gap:.5rem;padding:1rem;height:100%;
+  border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:none}
+body #steps .step.active{border-color:var(--accent);box-shadow:0 12px 28px -18px rgba(43,43,140,.45)}
+body #steps .step .num{width:30px;height:30px;border-radius:9px;background:var(--paper2);
+  color:var(--accent);display:inline-flex;align-items:center;justify-content:center;
+  font-size:.9rem;font-weight:750;margin:0}
+body #steps .step.active .num{background:var(--accent);color:#fff}
+body #steps .step>div{display:flex;flex-direction:column;flex:1;min-width:0}
+body #steps .step h3{display:block;font-size:1.02rem;line-height:1.25;margin:0 0 .35rem}
+body #steps .step p{font-size:.89rem;line-height:1.5;margin:0 0 .8rem;color:var(--ink2)}
+body #steps .step .step-cta{margin-top:auto;align-self:flex-start;
+  width:auto;min-width:0;padding:.55rem 1rem;font-size:.88rem}
+body #steps .step:nth-child(5){grid-column:1/-1;align-items:center;text-align:center;padding:1.15rem 1.4rem}
+body #steps .step:nth-child(5)>div{align-items:center}
+body #steps .step:nth-child(5) p{max-width:520px}
+body #steps .step:nth-child(5) .step-cta{align-self:center}
+@media(max-width:980px){
+  body .journey{grid-template-columns:1fr}
+  body .phone{max-width:330px;margin:0 auto;width:100%}
+}
+@media(max-width:640px){
+  body .suite-card,body .visual,body #tab-visual{border-radius:26px}
+  body .suite-mock .phone-mini{padding:.65rem .85rem .8rem}
+  body .suite-body{padding:.85rem 1rem 1rem}
+  body .visual,body #tab-visual{padding:.75rem .85rem 1rem}
+  body #tab-visual{padding:.75rem .85rem}
+  body #steps{gap:.65rem}
+  body #steps .step{padding:.8rem;border-radius:16px}
+  body #steps .step .num{width:26px;height:26px;font-size:.82rem}
+  body #steps .step h3{font-size:.95rem}
+  body #steps .step p{font-size:.82rem;line-height:1.45}
+  body #steps .step .step-cta{padding:.48rem .8rem;font-size:.82rem}
+  body #steps .step:nth-child(5){padding:1rem}
+}
