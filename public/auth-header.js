@@ -11,7 +11,18 @@
     "[data-auth-header] .btn{display:inline-flex;align-items:center;padding:.62rem 1.35rem;border-radius:999px;" +
     "background:var(--ink,#17143d);color:#fff;text-decoration:none;font-weight:700;font-size:.94rem;white-space:nowrap}" +
     "[data-auth-header] .btn-outline{background:transparent;color:var(--ink,#17143d);border:1px solid var(--line,rgba(23,20,61,.2))}" +
-    "[data-auth-header] .auth-name{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    "[data-auth-header] .auth-avatar{position:relative;display:inline-flex;align-items:center;justify-content:center;" +
+    "width:40px;height:40px;border-radius:50%;flex:none;text-decoration:none;color:#fff;font-weight:800;font-size:1rem;" +
+    "background:linear-gradient(135deg,var(--ink,#17143d),var(--accent,#2b2bd6));" +
+    "box-shadow:0 4px 14px rgba(23,20,61,.25),inset 0 0 0 2px rgba(255,255,255,.85);transition:transform .15s ease,box-shadow .15s ease}" +
+    "[data-auth-header] .auth-avatar:hover{transform:translateY(-1px);box-shadow:0 7px 18px rgba(23,20,61,.3),inset 0 0 0 2px #fff}" +
+    "[data-auth-header] .auth-avatar:focus-visible{outline:2px solid var(--accent,#2b2bd6);outline-offset:2px}" +
+    ".auth-dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;" +
+    "background:#1db954;border:2px solid #fff;box-sizing:border-box}" +
+    ".nav-auth .auth-avatar{position:relative;display:inline-flex;align-items:center;justify-content:center;" +
+    "width:34px;height:34px;border-radius:50%;flex:none;color:#fff;font-weight:800;font-size:.9rem;" +
+    "background:linear-gradient(135deg,var(--ink,#17143d),var(--accent,#2b2bd6))}" +
+    ".nav-auth .auth-dash{display:flex;align-items:center;gap:.65rem}" +
     "[data-auth-header] .auth-logout{background:none;border:0;cursor:pointer;font:inherit;" +
     "font-weight:600;font-size:.92rem;color:var(--muted,#5b5878);padding:.4rem .2rem}" +
     "[data-auth-header] .auth-logout:hover{color:var(--ink,#17143d);text-decoration:underline}" +
@@ -28,6 +39,22 @@
     if (text) n.textContent = text;
     if (href) n.href = href;
     return n;
+  }
+
+  /* Logged-in mark: business naam text ki jagah circular avatar
+     (pehla letter) + green dot. Naam sirf tooltip/aria me. */
+  function avatar(state, asSpan) {
+    var name = (state && state.name) || "";
+    var m = name.match(/[A-Za-z0-9]/);
+    var a = asSpan
+      ? el("span", "auth-avatar", m ? m[0].toUpperCase() : "D")
+      : el("a", "auth-avatar", m ? m[0].toUpperCase() : "D", "/app.html");
+    if (!asSpan) {
+      a.title = (name ? name + " — " : "") + "Open dashboard";
+      a.setAttribute("aria-label", (name ? name + ". " : "") + "Logged in. Open dashboard");
+    }
+    a.appendChild(el("span", "auth-dot"));
+    return a;
   }
 
   function logout() {
@@ -48,9 +75,7 @@
       if (!state) {
         box.appendChild(el("a", "btn btn-outline", "Login", "/app.html"));
       } else {
-        var name = el("a", "btn btn-outline auth-name", state.name || "Open dashboard", "/app.html");
-        name.title = (state.name || "") + " — open dashboard";
-        box.appendChild(name);
+        box.appendChild(avatar(state));
       }
       box.appendChild(el("a", "btn", primaryText, primaryHref));
       if (state) {
@@ -67,7 +92,11 @@
         box.appendChild(el("a", "", "Login", "/app.html"));
         box.appendChild(el("a", "", "Start for FREE →", "/app.html"));
       } else {
-        box.appendChild(el("a", "", (state.name || "Dashboard") + " — open dashboard", "/app.html"));
+        var dash = el("a", "auth-dash", "", "/app.html");
+        dash.title = (state.name ? state.name + " — " : "") + "Open dashboard";
+        dash.appendChild(avatar(state, true));
+        dash.appendChild(el("span", "", "Dashboard"));
+        box.appendChild(dash);
         box.appendChild(el("a", "", primaryText, primaryHref));
         var out = el("button", "", "Log out");
         out.type = "button";
