@@ -242,7 +242,7 @@
     .btn,.bar i{transition:none}
   }
 </style>
-<link rel="stylesheet" href="/design.css?v=20270101b">
+<link rel="stylesheet" href="/design.css?v=20270102fix">
 </head>
 <body>
 <header>
@@ -256,6 +256,7 @@
 </header>
 
 <main>
+  <div id="boot" role="status" aria-label="Loading"><div class="spin"></div><span>Loading DocuChat AI…</span></div>
   <!-- Auth -->
   <section id="auth" class="auth" hidden>
     <div class="hero">
@@ -1134,6 +1135,7 @@
     $("auth").hidden = false;
     setMode("reset");
     $("auth-ok").textContent = "Set a new password for your account.";
+    var bootEl = $("boot"); if (bootEl) bootEl.remove();
   }
   var bootReady = params.get("verify")
     ? api("/api/auth/verify-email", { method: "POST",
@@ -1160,7 +1162,8 @@
   }).then(function (data) {
     if (data.user && !resetToken) { me = data; showDash(); }
     else $("auth").hidden = false;
-  }).catch(function () { $("auth").hidden = false; });
+  }).catch(function () { $("auth").hidden = false; })
+    .finally(function () { var b = $("boot"); if (b) b.remove(); });
 })();
 </script>
 </body>
