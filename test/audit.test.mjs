@@ -27,5 +27,7 @@ const authHeader = readFileSync("public/auth-header.js", "utf8");
 ok("header auth state: login/trial Upgrade/paid Buy more", index.includes("data-auth-header") && index.includes("data-auth-nav") && authHeader.includes("/api/auth/me") && authHeader.includes("Upgrade") && authHeader.includes("Buy more questions") && authHeader.includes("pageshow"));
 ok("widget example data-key, purana data-business nahi", index.includes('data-key="your-key"') && !index.includes("data-business"));
 ok("clear English / one-tap connect daava nahi", !app.includes("clear English") && !/connect[^.]*one tap|one tap[^.]*connect/i.test(index + app));
+ok("landing setup fee 999 saaf, surprise nahi", index.includes("One-time setup ₹999"));
+ok("dashboard promo code box", app.includes("promo-code") && app.includes("/api/business/promo"));
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

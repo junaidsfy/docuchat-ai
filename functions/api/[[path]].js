@@ -132,6 +132,7 @@ async function ensureTables(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS auth_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT, purpose TEXT, expires_at INTEGER, created_at INTEGER)"),
     db.prepare("CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, business_id TEXT, user_email TEXT, action TEXT, detail TEXT, ts INTEGER)"),
     db.prepare("CREATE INDEX IF NOT EXISTS audit_log_idx ON audit_log (business_id, ts)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS promo_redemptions (business_id TEXT, code_hash TEXT, ts INTEGER, PRIMARY KEY (business_id, code_hash))"),
   ]);
   const cols = (await db.prepare("PRAGMA table_info(documents)").all()).results || [];
   if (!cols.some((c) => c.name === "business_id")) {
@@ -169,6 +170,9 @@ async function ensureTables(db) {
   }
   if (bcols.length && !bcols.some((c) => c.name === "quick_questions")) {
     await db.prepare("ALTER TABLE businesses ADD COLUMN quick_questions TEXT").run();
+  }
+  if (bcols.length && !bcols.some((c) => c.name === "expiry_reminded_for")) {
+    await db.prepare("ALTER TABLE businesses ADD COLUMN expiry_reminded_for TEXT").run();
   }
   // purane trial jinki expiry nahi lagi thi: signup se 7 din
   await db.prepare(
@@ -806,6 +810,38 @@ async function maybeSendLowAlert(env, db, business) {
   }
   return level;
 }
+// Free/plan khatm hone se 1 din pehle mail: "purchase karke continue karein".
+// Pages par cron nahi hota, isliye koi bhi API request aane par ghante mein
+// ek baar sweep chalti hai (webhook/ask traffic se trigger hoti hai).
+// Asal customer email domain verify ke baad hi jayega (Resend seema).
+async function maybeSendExpiryReminders(env, db) {
+  if (!emailConfigured(env)) return;
+  const marker = "expiry-sweep";
+  const recent = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email = ? AND ts > ?")
+    .bind(marker, Date.now() - 3600000).first();
+  if ((recent?.n || 0) >= 1) return;
+  await db.prepare("INSERT INTO auth_attempts (email, ts) VALUES (?, ?)").bind(marker, Date.now()).run();
+  const nowIso = new Date().toISOString();
+  const soonIso = new Date(Date.now() + 24 * 3600000).toISOString();
+  const rows = (await db.prepare(
+    "SELECT b.id, b.name, b.plan, b.period_end, u.email, u.name AS owner_name " +
+    "FROM businesses b JOIN users u ON u.id = b.owner_id " +
+    "WHERE b.period_end IS NOT NULL AND b.period_end > ? AND b.period_end <= ? " +
+    "AND (b.expiry_reminded_for IS NULL OR b.expiry_reminded_for != b.period_end) LIMIT 50"
+  ).bind(nowIso, soonIso).all()).results || [];
+  for (const r of rows) {
+    const free = r.plan === "trial";
+    const sent = await sendEmail(env, r.email,
+      free ? "Your DocuChat AI free week ends tomorrow" : "Your DocuChat AI plan ends tomorrow",
+      `Hello ${r.owner_name || ""},\n\nYour DocuChat AI ${free ? "free trial" : "plan"} for ${r.name} ends tomorrow (${String(r.period_end).slice(0, 10)}).\n` +
+      `To keep your chatbot answering customers without a break, please purchase a plan from your dashboard:\nhttps://saas-phase1.docuchat-ai-junaid.pages.dev/app.html#plans\n\n` +
+      `If you do not need it right now, no problem — the chatbot will simply pause when the period ends.\n\n— DocuChat AI`);
+    if (sent) {
+      await db.prepare("UPDATE businesses SET expiry_reminded_for = ? WHERE id = ?")
+        .bind(r.period_end, r.id).run().catch(() => {});
+    }
+  }
+}
 async function activatePlan(db, businessId, planKey) {
   const plan = PLANS[planKey];
   const periodEnd = new Date(Date.now() + 30 * 86400000).toISOString();
@@ -1215,6 +1251,8 @@ export async function onRequest(context) {
     }
     await ensureTables(env.DB);
     const db = env.DB;
+    const sweepWork = maybeSendExpiryReminders(env, db).catch(() => {});
+    if (typeof context.waitUntil === "function") context.waitUntil(sweepWork);
 
     if (path === "/api/status" && method === "GET") {
       const providers = {
@@ -1860,6 +1898,36 @@ export async function onRequest(context) {
         business: publicBusiness(business),
         documents: await getDocuments(db, business.id),
       }, 200, { "Content-Disposition": 'attachment; filename="docuchat-export.json"' });
+    }
+    // Promo code: 1 hafta free (+7 din, +200 sawal), ek business ek code ek baar.
+    // Code list server secret PROMO_CODES mein (comma se alag) — browser ko kabhi nahi.
+    if (path === "/api/business/promo" && method === "POST") {
+      const code = String((await body()).code || "").trim().toUpperCase().slice(0, 40);
+      const triesKey = "promo:" + business.id;
+      const tries = await db.prepare("SELECT COUNT(*) AS n FROM auth_attempts WHERE email = ? AND ts > ?")
+        .bind(triesKey, Date.now() - 3600000).first();
+      if ((tries?.n || 0) >= 10) return json({ error: "Too many tries. Please wait an hour." }, 429);
+      await db.prepare("INSERT INTO auth_attempts (email, ts) VALUES (?, ?)").bind(triesKey, Date.now()).run();
+      const codes = String(env.PROMO_CODES || "").split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
+      if (!code || !codes.includes(code)) {
+        return json({ error: "This promo code is not valid. Please check it and try again." }, 400);
+      }
+      const codeHash = await sha256Hex(code);
+      const used = await db.prepare(
+        "SELECT business_id FROM promo_redemptions WHERE business_id = ? AND code_hash = ?"
+      ).bind(business.id, codeHash).first();
+      if (used) return json({ error: "This promo code is already used on your account." }, 409);
+      await db.prepare("INSERT INTO promo_redemptions (business_id, code_hash, ts) VALUES (?, ?, ?)")
+        .bind(business.id, codeHash, Date.now()).run();
+      const base = business.period_end && business.period_end > new Date().toISOString()
+        ? new Date(business.period_end).getTime() : Date.now();
+      const newEnd = new Date(base + 7 * 86400000).toISOString();
+      await db.prepare(
+        "UPDATE businesses SET period_end = ?, questions_limit = questions_limit + 200, alerts_sent = NULL, expiry_reminded_for = NULL WHERE id = ?"
+      ).bind(newEnd, business.id).run();
+      await audit(db, business.id, user.email, "promo_redeemed", "7days+200q");
+      return json({ ok: true, message: "Promo applied: 1 week free and 200 extra questions added.",
+        business: publicBusiness(await businessOf(db, user.id)) });
     }
     if (path === "/api/business/audit" && method === "GET") {
       const rows = (await db.prepare(

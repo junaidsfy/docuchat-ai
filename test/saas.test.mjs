@@ -211,5 +211,28 @@ r = await call("/api/billing/verify", "POST", { razorpay_order_id: topupOrderId,
 check("topup adds 500 (limit 1500)", r.data.business.questionsLimit === 1500, JSON.stringify(r.data.business));
 check("topup keeps used count", r.data.business.questionsUsed === 952, JSON.stringify(r.data.business));
 
+// promo code: galat code fail, sahi code +7 din +200 sawal, dobara nahi
+env.PROMO_CODES = "TESTWEEK7";
+r = await call("/api/business/promo", "POST", { code: "WRONG1" }, cookieA2);
+check("promo wrong code rejected", r.status === 400, JSON.stringify(r.data));
+const beforePromo = sqlite.prepare("SELECT questions_limit, period_end FROM businesses WHERE name='Asha Chai'").get();
+r = await call("/api/business/promo", "POST", { code: "testweek7" }, cookieA2);
+check("promo adds 200 questions", r.data.business && r.data.business.questionsLimit === beforePromo.questions_limit + 200, JSON.stringify(r.data));
+check("promo extends period ~7 days", r.data.business && new Date(r.data.business.periodEnd) - new Date(beforePromo.period_end) >= 6.9 * 86400000, JSON.stringify(r.data.business));
+r = await call("/api/business/promo", "POST", { code: "TESTWEEK7" }, cookieA2);
+check("promo second use blocked", r.status === 409, JSON.stringify(r.data));
+
+// expiry se 1 din pehle mail, ek hi baar
+sqlite.exec("UPDATE businesses SET period_end = datetime('now','+20 hours'), expiry_reminded_for = NULL WHERE name='Asha Chai'");
+sqlite.exec("DELETE FROM auth_attempts WHERE email='expiry-sweep'");
+await call("/api/status");
+await new Promise((res) => setTimeout(res, 100));
+const expiryEmails = () => (globalThis.__emails || []).filter((e) => e.subject.includes("ends tomorrow"));
+check("expiry reminder mail sent", expiryEmails().length === 1 && expiryEmails()[0].to[0] === "asha@example.com", JSON.stringify(globalThis.__emails));
+sqlite.exec("DELETE FROM auth_attempts WHERE email='expiry-sweep'");
+await call("/api/status");
+await new Promise((res) => setTimeout(res, 100));
+check("expiry reminder not repeated", expiryEmails().length === 1);
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
