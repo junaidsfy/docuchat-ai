@@ -603,13 +603,12 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
       <a href="#industries">Industries</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
+      <div class="nav-auth" data-auth-nav></div>
     </nav>
-    <div class="header-cta">
-      <a class="btn btn-outline" href="/app.html">Login</a>
-      <a class="btn" href="/app.html">Start for FREE →</a>
-    </div>
+    <div class="header-cta" data-auth-header></div>
   </div>
 </header>
+<script src="/auth-header.js"></script>
 
 <main id="top">
 <!-- ================= HERO ================= -->
@@ -768,7 +767,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
         </div>
         <div class="visual-pane" id="v-widget" hidden>
           <p class="muted" style="margin-top:0">Paste this one line on your website:</p>
-          <div class="code-line">&lt;script src="https://docuchat-ai-junaid.pages.dev/widget.js" data-business="your-id"&gt;&lt;/script&gt;</div>
+          <div class="code-line">&lt;script src="https://docuchat-ai-junaid.pages.dev/widget.js" data-key="your-key" async&gt;&lt;/script&gt;</div>
           <div class="mock-row" style="margin-top:1.2rem">💬<span>Chat button appears in the corner<small>Customers tap, ask, and get answers</small></span><span class="ok">On</span></div>
           <p class="muted">No website yet? Start with the dashboard link and add the button
             whenever your site is ready.</p>
@@ -866,7 +865,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
         <div class="suite-body">
           <h3>Instagram chatbot</h3>
           <p>DM replies from your own data, so no enquiry waits till morning.
-            Connect your account in one tap from your dashboard.</p>
+            Connect from your dashboard — your Instagram Business account and Facebook Page are needed.</p>
           <a href="#faq">Read the FAQ →</a>
         </div>
       </article>
@@ -923,7 +922,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
         </div>
         <div class="step" data-step="3" tabindex="0">
           <span class="num">4</span><div><h3>Put it where customers are</h3>
-          <p>One line of code on your website, one tap to connect Instagram. WhatsApp is coming soon — included in your plan.</p><a class="btn step-cta" href="/app.html">Get code →</a></div>
+          <p>One line of code on your website, and Instagram connects from your dashboard. WhatsApp is coming soon — included in your plan.</p><a class="btn step-cta" href="/app.html">Get code →</a></div>
         </div>
         <div class="step" data-step="4" tabindex="0">
           <span class="num">5</span><div><h3>Watch it work</h3>
@@ -1059,7 +1058,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
         <ul>
           <li>8,000 questions every month</li>
           <li>Everything in Growth</li>
-          <li>Website + Instagram together</li>
+          <li>Same channels, bigger packet</li>
           <li>WhatsApp <span class="soon">Coming soon</span></li>
           <li>First help on new features</li>
         </ul>
@@ -1089,7 +1088,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
         shows your phone number instead of guessing.</p></details>
       <details><summary>Do I need a website?</summary>
         <p>For the website widget, yes — one line of code on your site. If you do not have a
-        website yet, you can still connect Instagram in one tap, set everything up in your
+        website yet, you can still connect Instagram from your dashboard, set everything up in your
         dashboard, and the WhatsApp channel is coming soon.</p></details>
       <details><summary>Can I use only WhatsApp, or only Instagram?</summary>
         <p>Yes. You choose where the chatbot sits — website, Instagram, or both today.
@@ -1177,9 +1176,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   </div>
 </footer>
 
-<div class="mobile-sticky-cta" id="mobile-sticky-cta">
-  <a class="btn" href="/app.html">Start for FREE →</a>
-</div>
+<div class="mobile-sticky-cta" id="mobile-sticky-cta" data-auth-sticky></div>
 
 <script>
 (function () {
@@ -1288,7 +1285,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
     ["Put it live", "One line of code",
       [["a", "Copy the widget code from your dashboard."],
        ["a", "Paste it on your website — chat button appears. 💬"],
-       ["a", "Instagram connects in one tap. WhatsApp is coming soon."]]],
+       ["a", "Instagram connects from your dashboard (Business account + Facebook Page needed). WhatsApp is coming soon."]]],
     ["Your dashboard", "Everything in one place",
       [["a", "📦 742 of 1,000 questions left"],
        ["a", "🛡️ 38 spam questions stopped this month"],
@@ -1338,7 +1335,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
       '<div class="mock-row">📊<span>Your dashboard<small>Data · Packet · Plan · Widget</small></span><span class="ok">Private</span></div>'],
     ["WhatsApp — coming soon", "The same chatbot on your WhatsApp number is in active development. It will be included in your plan, not sold as a separate add-on.",
       '<div class="mock-row">💬<span>WhatsApp channel<small>In development</small></span><span class="soon">Coming soon</span></div>'],
-    ["Instagram chatbot", "DM replies from your own data, so enquiries never wait till morning. Connect in one tap from your dashboard, included in your plan.",
+    ["Instagram chatbot", "DM replies from your own data, so enquiries never wait till morning. Connect from your dashboard, included in your plan.",
       '<div class="mock-row">📸<span>Instagram channel<small>One-tap connect</small></span><span class="ok">On</span></div>'],
     ["Forms, broadcast, catalogue — coming soon", "Lead forms, broadcast messages and a product catalogue are on our roadmap. We mark them clearly as coming soon — we do not sell what is not built.",
       '<div class="mock-row">🧾<span>Forms · Broadcast · Catalogue<small>On the roadmap</small></span><span class="soon">Coming soon</span></div>']

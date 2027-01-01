@@ -263,7 +263,7 @@
       <img class="hero-folder" src="/folder.webp" alt="" />
       <p class="eyebrow">Start free</p>
       <h1>Your business,<br /><span class="accent">answering itself.</span></h1>
-      <p class="sub">Add your prices, timings, and services once. Your chatbot answers customers on your website and Instagram today, WhatsApp coming soon — in clear English, day and night.</p>
+      <p class="sub">Add your prices, timings, and services once. Your chatbot answers customers on your website and Instagram today, WhatsApp coming soon — in your customer's language — English, Hindi or Hinglish — day and night.</p>
     </div>
     <div class="card">
       <div class="tabs" role="tablist">
@@ -389,7 +389,7 @@
           <div class="channel">
             <div class="ic">📸</div>
             <h3>Instagram <span class="badge live" id="badge-instagram">Live</span></h3>
-            <p>Instant answers in your Instagram DMs, from your data. Connect in one tap — no codes to copy.</p>
+            <p>Instant answers in your Instagram DMs, from your data. Connect from here — no codes to copy. Business account + Facebook Page needed.</p>
             <div class="switch-row"><span>Use on Instagram</span>
               <label class="switch"><input type="checkbox" id="ch-instagram" disabled /><i></i></label></div>
             <div class="conn">
@@ -589,6 +589,9 @@
     renderBusiness();
     loadDocs();
     renderPlans();
+    if (location.hash === "#plans") {
+      setTimeout(function () { document.getElementById("plans").scrollIntoView({ behavior: "smooth" }); }, 60);
+    }
   }
   function renderBusiness() {
     var b = me.business;
