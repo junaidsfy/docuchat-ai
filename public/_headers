@@ -14,3 +14,6 @@
   Cache-Control: public, max-age=604800
 /widget.js
   Cache-Control: public, max-age=300
+
+/design.css
+  Cache-Control: public, max-age=300
