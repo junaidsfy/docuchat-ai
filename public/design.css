@@ -279,3 +279,64 @@ body #boot .spin{width:42px;height:42px;border-radius:50%;
   body .auth .hero-folder{width:56px}
   body .auth .hero h1{max-width:10ch}
 }
+
+/* ===== Compact dashboard 2027-01-02 (Junaid: sections too large) ===== */
+body #dash .hero{padding:1.35rem max(5vw,20px) 1.1rem}
+body #dash .hero .eyebrow{margin-bottom:.45rem}
+body #dash .hero h1{font-size:clamp(1.7rem,3.2vw,2.35rem);line-height:1.08}
+body #dash .hero .sub{margin-top:.45rem;font-size:.96rem;line-height:1.5;max-width:52rem}
+body #dash .hero-folder{width:64px;top:14px;opacity:.9}
+body #dash .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+  margin-top:1rem;border-block:1px solid var(--line)}
+body #dash .stat{padding:.85rem 1rem .85rem 0;border-bottom:1px solid var(--line)}
+body #dash .stat:nth-child(n+5){border-bottom:0}
+body #dash .stat .n{font-size:1.35rem;line-height:1.15}
+body #dash .stat.featured .n{font-size:1.6rem}
+body #dash .stat .t{font-size:.82rem;margin-top:.15rem;line-height:1.35}
+body #dash .bar{height:8px;margin-top:.55rem}
+body #dash .card{margin-top:1rem;padding:1.15rem 1.35rem}
+body #dash .alert{margin-top:1rem;padding:1rem 1.35rem}
+body #dash .alert p{margin:.4rem 0 .8rem}
+body #dash .step-head{gap:.8rem;align-items:center}
+body #dash .step-head .num{width:34px;height:34px;font-size:.95rem;border-radius:10px}
+body #dash .step-head .eyebrow{margin-bottom:.25rem}
+body #dash .card h2{font-size:clamp(1.25rem,2.2vw,1.55rem)}
+body #dash .step-head .sub{margin-top:.35rem;font-size:.94rem;line-height:1.5}
+body #dash .step-body{margin-top:.9rem}
+body #dash .drop{padding:1rem 1.1rem;line-height:1.45}
+body #dash label{margin:.8rem 0 .3rem}
+body #dash textarea{min-height:5.2rem}
+body #dash input[type=text],body #dash input[type=email],
+body #dash input[type=password],body #dash input[type=tel]{min-height:46px;padding:.65rem .95rem}
+body #dash .channels{gap:.9rem}
+body #dash .channel{padding:1.05rem 1.15rem}
+body #dash .channel .ic{width:40px;height:40px;font-size:1.2rem;margin-bottom:.6rem;border-radius:12px}
+body #dash .channel p{margin-bottom:.8rem;line-height:1.5}
+body #dash .guide{line-height:1.55;margin-bottom:.8rem}
+body #dash code.snippet{padding:.8rem 1rem;margin-bottom:.8rem}
+body #dash .chatlog{gap:.55rem;margin-bottom:.8rem;max-height:18rem}
+body #dash .msg{padding:.65rem .95rem}
+body #dash .plans{gap:1rem}
+body #dash .plan{padding:1.25rem 1.35rem}
+body #dash .plan .price{font-size:2.1rem;margin:.6rem 0 .15rem}
+body #dash .plan ul{margin:1rem 0 1.2rem;gap:.5rem}
+body #dash .sub-head{margin-top:1.4rem}
+body #dash .doc{padding:.6rem 0}
+@media(max-width:900px){
+  body #dash .stats{grid-template-columns:repeat(2,1fr)}
+  body #dash .stat{border-bottom:1px solid var(--line)}
+  body #dash .stat:nth-last-child(-n+1){border-bottom:0}
+}
+@media(max-width:640px){
+  body #dash .hero{padding:1rem 18px .9rem}
+  body #dash .hero h1{font-size:1.65rem}
+  body #dash .hero-folder{width:48px}
+  body #dash .card{padding:1rem}
+  body #dash .stat{padding:.7rem .7rem .7rem 0}
+  body #dash .stat .n{font-size:1.2rem}
+  body #dash .stat.featured .n{font-size:1.4rem}
+}
+body #dash .err,body #dash .ok{min-height:0;margin:.35rem 0 0}
+body #dash .btn{min-height:44px;padding:.6rem 1.35rem}
+body #dash .row{gap:.6rem}
+body #dash main,body main{padding-bottom:2.2rem}
