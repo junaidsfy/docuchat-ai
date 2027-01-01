@@ -43,6 +43,7 @@ const check = (name, cond, extra = "") => { console.log(name + ":", cond ? "PASS
 let res = await onRequest(req("/api/status"));
 let r = await res.json();
 check("status live", r.live === true, JSON.stringify(r));
+check("status server+ai alag", r.server === true && r.ai === true, JSON.stringify(r));
 
 // demo data badalne ke liye login zaroori hai
 res = await onRequest(req("/api/auth/signup", "POST", { email: "owner@example.com", password: "password123", businessName: "Clinic" }));

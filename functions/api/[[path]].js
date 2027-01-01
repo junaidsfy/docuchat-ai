@@ -1258,9 +1258,12 @@ export async function onRequest(context) {
       const providers = {
         gemini: !!env.GEMINI_API_KEY, groq: !!env.GROQ_API_KEY, openrouter: !!env.OPENROUTER_API_KEY,
       };
-      if (!hasAnyAIKey(env)) return json({ live: false, reason: "no-key", providers });
+      /* server dot: database/message path jawab de raha hai ya nahi */
+      let server = false;
+      try { await db.prepare("SELECT 1").first(); server = true; } catch (e) { server = false; }
+      if (!hasAnyAIKey(env)) return json({ live: false, server, ai: false, reason: "no-key", providers });
       if (statusCache && Date.now() - statusCache.at < 60000) {
-        return json({ live: statusCache.live, providers });
+        return json({ live: statusCache.live, server, ai: statusCache.live, providers });
       }
       // pehle lage hue provider ko halka sa check karo (quota nahi katta)
       const checks = [
@@ -1274,7 +1277,7 @@ export async function onRequest(context) {
       const results = await Promise.all(checks.map((c) => c.then((r) => r.ok).catch(() => false)));
       const live = results.some(Boolean);
       statusCache = { live, at: Date.now() };
-      return json({ live, providers });
+      return json({ live, server, ai: live, providers });
     }
     if (path === "/api/documents" && method === "GET") return json({ docs: await getDocuments(db, null) });
     if (path === "/api/documents" && method === "PUT") {
