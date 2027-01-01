@@ -476,3 +476,42 @@ body .proof-sec .proof-card:nth-child(1) p{color:#dfe2ff}
   body .proof-card .big{font-size:.76rem;margin-bottom:.22rem}
   body .proof-card p{font-size:.68rem;line-height:1.38}
 }
+
+/* Premium editorial audit 2027-01-02 (/SFY): hairline, kam gol dabbe, box-in-box band, mobile compact */
+body section{padding:clamp(42px,6vw,72px) 0}
+body h2{font-size:clamp(1.6rem,3.2vw,2.35rem)}
+body .lede{font-size:1rem;line-height:1.55}
+body .eyebrow{font-size:.68rem;letter-spacing:.16em}
+/* varied, mostly small radius — har corner gol nahi */
+body .suite-card,body .visual,body #tab-visual{border:1px solid var(--line2);border-radius:18px;box-shadow:none}
+body .phone{border:1px solid var(--line2);border-radius:20px;box-shadow:none}
+body .phone-head{border-radius:14px}
+body .demo-panel,body .signup-card,body .form-card,body .video-shell{border-radius:16px;box-shadow:none}
+body .msg{border-radius:12px}
+body .mock-row{border-radius:0}
+body .btn{border-radius:999px}
+body .proof-card{border-radius:12px}
+body .price-card{border-radius:0}
+/* features: compact asal feature card, koi bada phone box nahi */
+body .feat-sec{padding-block:2.6rem}
+body .feat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:1.6rem;border-top:1px solid var(--line)}
+body .feat{padding:1rem 1.1rem 1.1rem 0;border-bottom:1px solid var(--line);min-width:0}
+body .feat h3{font-size:.98rem;margin:0 0 .3rem;font-weight:650}
+body .feat p{font-size:.86rem;line-height:1.5;margin:0;color:var(--ink2)}
+body .feat .soon{font-size:.62rem;padding:.14rem .5rem;vertical-align:middle}
+@media(max-width:980px){body .feat-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){
+  body section{padding:36px 0}
+  body h1{font-size:clamp(2.15rem,10vw,2.7rem)}
+  body h2{font-size:1.55rem;line-height:1.12}
+  body .lede{font-size:.94rem}
+  body .feat-sec{padding-block:2rem}
+  body .feat-grid{gap:0;margin-top:1.1rem}
+  body .feat{padding:.75rem .7rem .8rem 0}
+  body .feat h3{font-size:.88rem}
+  body .feat p{font-size:.78rem;line-height:1.42}
+  body .suite-card,body .visual,body #tab-visual{border-radius:16px}
+  body .phone{border-radius:18px}
+  body .demo-msgs{min-height:150px}
+  body .stats-caption{margin-top:1rem}
+}

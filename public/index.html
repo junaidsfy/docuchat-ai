@@ -211,7 +211,7 @@ nav.main a:hover{color:var(--ink)}
 .big-num{font-size:3rem;font-weight:800;letter-spacing:-.03em;color:var(--royal)}
 .muted{color:var(--muted);line-height:1.6}
 </style>
-<link rel="stylesheet" href="/design.css?v=20270102proof">
+<link rel="stylesheet" href="/design.css?v=20270102premium">
 </head>
 <body>
 <style>
@@ -971,19 +971,22 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   </div>
 </section>
 
-<!-- ================= FEATURE TABS ================= -->
-<section class="pale-sec">
-  <div class="wrap center">
-    <p class="eyebrow">Features</p>
-    <h2>Everything a small business <span class="accent">actually needs</span></h2>
-    <div class="tabs" id="tabs" role="tablist" aria-label="Features"></div>
-    <div class="tab-panel" style="text-align:left">
-      <div>
-        <h3 id="tab-title"></h3>
-        <p id="tab-text"></p>
-        <p style="margin-top:1.2rem"><a class="btn" href="/app.html">Start free →</a></p>
-      </div>
-      <div id="tab-visual"></div>
+<!-- ================= FEATURES ================= -->
+<section class="pale-sec feat-sec">
+  <div class="wrap">
+    <div class="center">
+      <p class="eyebrow">Features</p>
+      <h2>Everything a small business <span class="accent">actually needs</span></h2>
+    </div>
+    <div class="feat-grid">
+      <article class="feat"><h3>Your data, your answers</h3><p>PDF, Excel, Word or text — answers only from your files.</p></article>
+      <article class="feat"><h3>Website widget</h3><p>One line of code. Chat button on your site.</p></article>
+      <article class="feat"><h3>Instagram chatbot</h3><p>DM replies from your data, day and night.</p></article>
+      <article class="feat"><h3>Private dashboard</h3><p>Your data, packet and plan — only yours.</p></article>
+      <article class="feat"><h3>Spam protection</h3><p>Spam paused, repeats free, packet safe.</p></article>
+      <article class="feat"><h3>Question packet</h3><p>Fixed monthly packet. No surprise bill.</p></article>
+      <article class="feat"><h3>Low-question alerts</h3><p>Warning at 100 questions left.</p></article>
+      <article class="feat"><h3>WhatsApp <span class="soon">Coming soon</span></h3><p>Same chatbot on your WhatsApp number.</p></article>
     </div>
   </div>
 </section>
@@ -1240,7 +1243,7 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
   });
   showDemo("clinic");
 
-  /* Accordion + visual, gentle auto-rotate until the visitor interacts */
+  /* Accordion + visual, visitor ke click par hi badle */
   var accItems = Array.prototype.slice.call(document.querySelectorAll(".acc-item"));
   var accIndex = 0, accTimer = null;
   function openAcc(i) {
@@ -1257,7 +1260,6 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
     });
   });
   if (!reduced) {
-    accTimer = setInterval(function () { openAcc((accIndex + 1) % accItems.length); }, 5200);
   }
 
   /* Journey steps + sticky phone */
@@ -1311,52 +1313,6 @@ footer ul a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px
       });
     }, { rootMargin: "-40% 0px -40% 0px" });
     steps.forEach(function (s) { io.observe(s); });
-  }
-
-  /* Feature tabs, auto-rotate until interaction */
-  var tabs = [
-    ["Your data, your answers", "Upload PDF, Excel, Word or text. The AI reads your files and answers only from them — prices, timings, services, offers. Update a file and answers update with it.",
-      '<div class="mock-row">📄<span>price-list.pdf<small>Updated today</small></span><span class="ok">✓</span></div><div class="mock-row">📊<span>timings.xlsx<small>Opening hours</small></span><span class="ok">✓</span></div>'],
-    ["Website widget", "One line of code puts a chat button on your website. Customers ask in their own words and get a clear answer in seconds.",
-      '<div class="code-line">&lt;script src="…/widget.js"&gt;&lt;/script&gt;</div><div class="mock-row" style="margin-top:1rem">💬<span>Chat button on your site<small>Bottom corner of your site</small></span><span class="ok">On</span></div>'],
-    ["Question packet", "A fixed packet of questions every month, like a mobile recharge. No per-message confusion, no surprise bill at month end.",
-      '<p class="muted" style="margin:0">Questions left</p><div class="big-num">742 <span style="font-size:1.1rem;color:var(--muted)">/ 1,000</span></div><div class="meter"><i style="width:74%"></i></div>'],
-    ["Low-question alerts", "When 100 questions remain, your dashboard shows a clear warning and an email goes out. Add an extra packet in one tap — or do nothing, your choice.",
-      '<div class="mock-row">🔔<span>Only 100 questions left<small>Extra packet: 500 for ₹749</small></span><span class="ok">Alert on</span></div>'],
-    ["Spam protection", "Fast-fire spam is paused, repeat questions are answered free from memory, and off-topic questions are turned away without touching your packet.",
-      '<div class="mock-row">🛡️<span>Spam stopped<small>This month</small></span><span class="ok">38</span></div><div class="mock-row">♻️<span>Repeats answered free<small>No packet cut</small></span><span class="ok">112</span></div>'],
-    ["Private dashboard", "Every business gets its own dashboard — data, packet, plan and widget code. Your files are never visible to another business.",
-      '<div class="mock-row">📊<span>Your dashboard<small>Data · Packet · Plan · Widget</small></span><span class="ok">Private</span></div>'],
-    ["WhatsApp — coming soon", "The same chatbot on your WhatsApp number is in active development. It will be included in your plan, not sold as a separate add-on.",
-      '<div class="mock-row">💬<span>WhatsApp channel<small>In development</small></span><span class="soon">Coming soon</span></div>'],
-    ["Instagram chatbot", "DM replies from your own data, so enquiries never wait till morning. Connect from your dashboard, included in your plan.",
-      '<div class="mock-row">📸<span>Instagram channel<small>One-tap connect</small></span><span class="ok">On</span></div>'],
-    ["Forms, broadcast, catalogue — coming soon", "Lead forms, broadcast messages and a product catalogue are on our roadmap. We mark them clearly as coming soon — we do not sell what is not built.",
-      '<div class="mock-row">🧾<span>Forms · Broadcast · Catalogue<small>On the roadmap</small></span><span class="soon">Coming soon</span></div>']
-  ];
-  var tabsEl = document.getElementById("tabs");
-  var tabIndex = 0, tabTimer = null;
-  tabsEl.innerHTML = tabs.map(function (t, i) {
-    return '<button class="tab-btn" role="tab" data-tab="' + i + '">' +
-      t[0].replace(/ — (coming soon|live)$/, "") + "</button>";
-  }).join("");
-  var tabBtns = Array.prototype.slice.call(tabsEl.querySelectorAll(".tab-btn"));
-  function showTab(i) {
-    tabIndex = i;
-    document.getElementById("tab-title").textContent = tabs[i][0];
-    document.getElementById("tab-text").textContent = tabs[i][1];
-    document.getElementById("tab-visual").innerHTML = tabs[i][2];
-    tabBtns.forEach(function (b, j) { b.classList.toggle("active", j === i); });
-  }
-  tabBtns.forEach(function (b, i) {
-    b.addEventListener("click", function () {
-      showTab(i);
-      if (tabTimer) { clearInterval(tabTimer); tabTimer = null; }
-    });
-  });
-  showTab(0);
-  if (!reduced) {
-    tabTimer = setInterval(function () { showTab((tabIndex + 1) % tabs.length); }, 4600);
   }
 
   /* Mobile sticky CTA hides near the final CTA and footer */
