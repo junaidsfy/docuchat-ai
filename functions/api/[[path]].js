@@ -246,13 +246,17 @@ async function putDocuments(db, docs, businessId) {
 }
 
 const STOP = new Set(
-  "the a an is are was were what when where which who how why can could do does did in on at of to for and or with my your our it this that be have has kya hai hain ka ki ke ko mein me se aur kab kahan kaise kitna kitni".split(" ")
+  "the a an is are was were what when where which who how why can could do does did in on at of to for and or with my your our it this that be have has kya hai hain ka ki ke ko mein me se aur kaise batao bataiye".split(" ")
 );
 const SYNONYMS = {
-  price: ["price", "pricing", "cost", "charge", "fee", "daam", "rate", "plan", "plans", "monthly"],
-  timing: ["timing", "timings", "time", "hours", "open", "samaya", "baje"],
-  appointment: ["appointment", "book", "booking", "visit"],
-  address: ["address", "location", "pata", "kahan"],
+  price: ["price", "pricing", "cost", "charge", "charges", "fee", "fees", "daam", "rate", "plan", "plans", "monthly", "paisa", "kitne", "kitna", "paise", "rupaye", "rupees"],
+  timing: ["timing", "timings", "time", "hours", "open", "samaya", "samay", "baje", "khulta", "khulti", "band", "kab"],
+  appointment: ["appointment", "book", "booking", "visit", "milna", "milne"],
+  address: ["address", "location", "pata", "kahan", "jagah", "shop", "dukaan"],
+  delivery: ["delivery", "ghar", "home", "bhejo", "bhej", "parcel", "milega", "milta"],
+  offer: ["offer", "discount", "chhoot", "sale"],
+  trial: ["trial", "free", "demo", "try", "muft"],
+  contact: ["contact", "number", "phone", "call", "whatsapp", "mobile"],
 };
 function tokenize(text) {
   return String(text || "").toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ")
@@ -265,7 +269,23 @@ function stemWord(w) {
   x = x.replace(/(ing|edly|ed)$/, "").replace(/ies$/, "y").replace(/(es|s)$/, "").replace(/e$/, "");
   return x;
 }
-function topChunks(question, docs, limit = 4) {
+// galat typing bhi chalegi: prise, timming, adress
+function editDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  }
+  return dp[a.length][b.length];
+}
+function fuzzyMatch(word, stems) {
+  const maxDist = word.length >= 8 ? 2 : word.length >= 5 ? 1 : 0;
+  if (!maxDist) return false;
+  for (const s of stems) if (editDistance(word, s) <= maxDist) return true;
+  return false;
+}
+function topChunks(question, docs, limit = 6) {
   const qTokens = tokenize(question);
   const expanded = new Set(qTokens);
   for (const [key, words] of Object.entries(SYNONYMS)) {
@@ -278,18 +298,30 @@ function topChunks(question, docs, limit = 4) {
   for (const doc of docs) for (const chunk of doc.chunks || []) {
     const stems = new Set(tokenize(chunk.text).map(stemWord));
     let score = 0;
-    for (const t of expandedStems) if (stems.has(t)) score += qStems.has(t) ? 2 : 1;
+    for (const t of expandedStems) {
+      if (stems.has(t)) score += qStems.has(t) ? 2 : 1;
+      else if (qStems.has(t) && fuzzyMatch(t, stems)) score += 1;
+    }
     ranked.push({ text: chunk.text, score, order: order++ });
   }
+  // chhota data ho to poora bhej do — AI khud matlab samjhega,
+  // data har language me bada karne ki zarurat nahi
+  if (ranked.length <= 12) return ranked;
   ranked.sort((a, b) => b.score - a.score || a.order - b.order);
-  // match wale pehle, phir baaki sections se jagah bharo taaki
-  // paas wala zaroori section (jaise pricing) context se bahar na rahe
-  return ranked.slice(0, limit);
+  const picked = new Map();
+  for (const r of ranked.slice(0, limit)) {
+    picked.set(r.order, r);
+    const prev = ranked.find((x) => x.order === r.order - 1);
+    const next = ranked.find((x) => x.order === r.order + 1);
+    if (prev) picked.set(prev.order, prev);
+    if (next) picked.set(next.order, next);
+  }
+  return [...picked.values()].sort((a, b) => a.order - b.order);
 }
 
 function buildPrompt(question, context) {
   return "You are DocuChat AI. Answer the user's question using only the information below.\nRules:\n" +
-    "1. Always reply in clear, proper English, even if the question or the information is in another language.\n" +
+    "1. Reply in the customer's language style: if the question is in Hinglish or Hindi (Roman), reply in simple Hinglish; if in English, reply in clear English. Understand imperfect typing and spelling.\n" +
     "2. Use only the information below. Do not add anything from outside it.\n" +
     "3. Never mention documents, sources, sections, or where the information came from. No citations, no labels, no headings.\n" +
     "4. Keep the answer short and clear, in plain text.\n" +
