@@ -37,6 +37,10 @@ globalThis.fetch = async (url, opts = {}) => {
     }
     const body = JSON.parse(opts.body);
     if (body.status === "read") return { ok: true, json: async () => ({ success: true }) };
+    // asal Meta: Page token se Instagram ID node par jawab = 190 invalid
+    if (u.includes("/999888777666555/messages")) {
+      return { ok: false, status: 400, json: async () => ({ error: { code: 190 } }) };
+    }
     sent.push({ url: u, auth: opts.headers.Authorization, body });
     return { ok: true, json: async () => ({ messages: [{ id: "out1" }] }) };
   }
@@ -157,7 +161,8 @@ check("duplicate ignored", sent.length === 0 && r.data.business.questionsLeft ==
 // Instagram DM -> jawab
 sent.length = 0;
 await webhook(igPayload("mid.1", "555444333", "chai ka price?"));
-check("instagram reply sent", sent.length === 1 && sent[0].url.includes("graph.facebook.com")
+check("instagram reply sent via /me/messages (190 wala raasta nahi)",
+  sent.length === 1 && sent[0].url.includes("graph.facebook.com/v21.0/me/messages")
   && sent[0].body.recipient.id === "555444333"
   && sent[0].body.message.text.includes("20 rupees"), JSON.stringify(sent));
 

@@ -43,6 +43,20 @@ globalThis.fetch = async (url, opts = {}) => {
     const token = (opts.headers.Authorization || "").replace("Bearer ", "");
     return { ok: true, json: async () => ({ data: ACCOUNTS[token] || [] }) };
   }
+  if (u.includes("/debug_token")) {
+    if (!u.includes("long-granular")) {
+      return { ok: true, json: async () => ({ data: { granular_scopes: [] } }) };
+    }
+    return { ok: true, json: async () => ({ data: { granular_scopes: [
+      { scope: "instagram_manage_messages", target_ids: ["444000444000444"] },
+      { scope: "pages_show_list", target_ids: ["555000555000555"] },
+    ] } }) };
+  }
+  if (u.includes("/v21.0/555000555000555?")) {
+    return { ok: true, json: async () => ({ id: "555000555000555", name: "Granular Page",
+      access_token: "PAGE-TOKEN-GRANULAR-1234567890",
+      instagram_business_account: { id: "444000444000444", username: "granular.shop" } }) };
+  }
   if (u.includes("/subscribed_apps")) {
     subscribed.push({ url: u, auth: opts.headers.Authorization });
     return { ok: true, json: async () => ({ success: true }) };
@@ -119,7 +133,7 @@ check("connected list shows username, no token",
 const stored = sqlite.prepare("SELECT token_enc FROM channel_accounts WHERE channel='instagram'").get();
 check("page token encrypted at rest", !!stored && !stored.token_enc.includes("PAGE-TOKEN"), stored?.token_enc);
 check("webhook subscribed with page token",
-  subscribed.length === 1 && subscribed[0].url.includes("/111000111000111/subscribed_apps")
+  subscribed.length === 1 && subscribed[0].url.includes("/page1/subscribed_apps")
   && subscribed[0].auth === "Bearer PAGE-TOKEN-ONE-1234567890", JSON.stringify(subscribed));
 r = await call("/api/auth/me", "GET", null, cookieA);
 check("instagram channel switched on", r.data.business.channels.instagram === true);
@@ -167,6 +181,19 @@ const cookieD = await signup("d@test.in", "No IG");
 flow = await startFlow(cookieD);
 r = await call(`/api/auth/meta/callback?code=none&state=${flow.state}`, "GET", null, flow.cookie);
 check("no instagram account message", r.location.includes("meta=no-instagram"), r.location);
+
+// /me/accounts khaali, granular scopes se Page token wala connect
+const cookieE = await signup("e@test.in", "Granular Shop");
+flow = await startFlow(cookieE);
+r = await call(`/api/auth/meta/callback?code=granular&state=${flow.state}`, "GET", null, flow.cookie);
+check("granular scopes connect via page token", r.location.includes("meta=connected"), r.location);
+r = await call("/api/business/channels", "GET", null, cookieE);
+check("granular account is granular.shop",
+  r.data.connected.length === 1 && r.data.connected[0].displayName === "@granular.shop",
+  JSON.stringify(r.data));
+check("granular webhook subscribed on page node",
+  subscribed.some((x) => x.url.includes("/555000555000555/subscribed_apps")
+    && x.auth.includes("GRANULAR")), JSON.stringify(subscribed));
 
 // Meta par cancel
 flow = await startFlow(cookieD);

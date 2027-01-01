@@ -932,8 +932,18 @@ async function sendChannelReply(env, account, to, text, quickQuestions = []) {
     }
     const send = async (msg) => {
       let r = null;
-      for (const host of ["graph.facebook.com", "graph.instagram.com"]) {
-        r = await fetch(`https://${host}/v21.0/${account.external_id}/messages`, {
+      // One-click connect Page token deta hai: jawab Page ke /me/messages
+      // se jata hai, Instagram ID node se nahi — wahan Meta 190 (invalid
+      // token) deta hai, asal test 2027-01-02 mein yahi hua. Manual IG
+      // token graph.instagram.com /me par chalta hai. Har raasta bari-bari.
+      const targets = [
+        ["graph.facebook.com", "me"],
+        ["graph.instagram.com", "me"],
+        ["graph.facebook.com", account.external_id],
+        ["graph.instagram.com", account.external_id],
+      ];
+      for (const [host, node] of targets) {
+        r = await fetch(`https://${host}/v21.0/${node}/messages`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
           body: JSON.stringify({ recipient: { id: to }, message: msg }),
@@ -951,7 +961,8 @@ async function sendChannelReply(env, account, to, text, quickQuestions = []) {
   let code = res ? String(res.status) : "network";
   try {
     const data = await res.clone().json();
-    if (data?.error?.code) code = String(data.error.code);
+    if (data?.error?.code) code = String(data.error.code) +
+      (data.error.error_subcode ? "_" + String(data.error.error_subcode) : "");
   } catch {}
   return { ok: false, code };
 }
@@ -1091,11 +1102,31 @@ async function metaInstagramAccounts(env, userToken) {
     access_token: `${appId}|${env.META_APP_SECRET}`,
   }), "");
   const ids = new Set();
+  const pageIds = new Set();
   for (const scope of dbg?.data?.granular_scopes || []) {
-    if (!["instagram_basic", "instagram_manage_messages"].includes(scope.scope)) continue;
+    const isIg = ["instagram_basic", "instagram_manage_messages"].includes(scope.scope);
+    const isPage = ["pages_show_list", "pages_manage_metadata"].includes(scope.scope);
+    if (!isIg && !isPage) continue;
     for (const id of scope.target_ids || []) {
-      if (/^[0-9]{5,25}$/.test(String(id))) ids.add(String(id));
+      if (/^[0-9]{5,25}$/.test(String(id))) (isIg ? ids : pageIds).add(String(id));
     }
+  }
+  // Jawab bhejne ke liye Page token chahiye, user token se Meta 190 deta
+  // hai. Approve hue Page se uska token + juda Instagram nikalo pehle.
+  for (const pageId of pageIds) {
+    const page = await metaGraph(
+      `/${pageId}?fields=id,name,access_token,instagram_business_account{id,username}`,
+      userToken);
+    const ig = page?.instagram_business_account;
+    if (!ig?.id || !page.access_token || !ids.has(String(ig.id))) continue;
+    out.push({
+      igId: String(ig.id),
+      username: String(ig.username || "").slice(0, 80),
+      pageId: String(page.id || pageId),
+      pageName: String(page.name || "").slice(0, 80),
+      pageToken: page.access_token,
+    });
+    ids.delete(String(ig.id));
   }
   for (const igId of ids) {
     const info = await metaGraph(`/${igId}?fields=id,username`, userToken);
@@ -1129,9 +1160,13 @@ async function connectInstagramAccount(env, db, business, account) {
     .bind(JSON.stringify(channels), business.id).run();
   // webhook subscribe: bina iske Meta DM hamare server tak nahi bhejta.
   // Fail ho jaye to bhi connection rakho — dashboard par status dikhega.
-  const sub = await metaGraph(
-    `/${account.igId}/subscribed_apps?subscribed_fields=messages,messaging_postbacks`,
-    account.pageToken, { method: "POST" });
+  let sub = null;
+  for (const node of [account.pageId, account.igId].filter(Boolean)) {
+    sub = await metaGraph(
+      `/${node}/subscribed_apps?subscribed_fields=messages,messaging_postbacks`,
+      account.pageToken, { method: "POST" });
+    if (sub) break;
+  }
   await audit(db, business.id, "", "channel_connect", "instagram");
   return { ok: true, subscribed: !!sub };
 }
